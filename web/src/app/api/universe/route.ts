@@ -11,6 +11,7 @@ export async function GET(req: Request) {
   const side = searchParams.get("side") ?? "all";
   const sort = (searchParams.get("sort") as SortMode) ?? "MAX_GAINS";
   const q = searchParams.get("q") ?? "";
-  const payload = await getLiveUniversePayload({ market, sector, side, sort, q });
+  const forceRefresh = searchParams.get("refresh") === "1";
+  const payload = await getLiveUniversePayload({ market, sector, side, sort, q, forceRefresh });
   return NextResponse.json(payload);
 }

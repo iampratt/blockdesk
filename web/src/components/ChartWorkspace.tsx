@@ -8,6 +8,7 @@ import {
   type IChartApi,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { fmtCompact, fmtPx } from "@/lib/format";
 import type { ChartPayload } from "@/lib/types";
 
 interface Props {
@@ -31,15 +32,13 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
     const el = containerRef.current;
     if (!el || !data) return;
 
-    const bg = readToken("--bg-canvas", "#0b0e13");
-    const fg = readToken("--fg-secondary", "#9aa7b8");
-    const border = "rgba(255,255,255,0.06)";
-    const profit = readToken("--profit", "#2fd08a");
-    const loss = readToken("--loss", "#f06464");
-    const emaColor = readToken("--chart-ema", "#7aa2f7");
-    const vwapColor = readToken("--chart-vwap", "#e0af68");
-    const buyColor = readToken("--buy", "#4aa3ff");
-    const sellColor = readToken("--sell", "#f59e42");
+    const bg = readToken("--bg-canvas", "#04060a");
+    const fg = readToken("--fg-secondary", "#9aa8bd");
+    const border = "rgba(148,163,184,0.1)";
+    const profit = readToken("--profit", "#19e58c");
+    const loss = readToken("--loss", "#ff3b5c");
+    const emaColor = readToken("--chart-ema", "#6fa3ff");
+    const vwapColor = readToken("--warning", "#ffb020");
 
     const chart = createChart(el, {
       width: el.clientWidth,
@@ -77,31 +76,89 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
       }))
     );
 
+    // Real Volume Histogram overlaid on bottom 22%
+    const volSeries = chart.addHistogramSeries({
+      priceFormat: { type: "volume" },
+      priceScaleId: "",
+      lastValueVisible: false,
+      priceLineVisible: false,
+    });
+    volSeries.priceScale().applyOptions({
+      scaleMargins: { top: 0.78, bottom: 0 },
+    });
+    volSeries.setData(
+      data.candles.map((c) => ({
+        time: c.time as UTCTimestamp,
+        value: c.volume,
+        color: c.close >= c.open ? "rgba(25,229,140,0.3)" : "rgba(255,59,92,0.3)",
+      }))
+    );
+
     if (showEma) {
-      const emaLine = chart.addLineSeries({ color: emaColor, lineWidth: 1, priceLineVisible: false });
+      const emaLine = chart.addLineSeries({
+        color: emaColor,
+        lineWidth: 1,
+        priceLineVisible: false,
+        title: "EMA20",
+      });
       emaLine.setData(data.candles.map((c) => ({ time: c.time as UTCTimestamp, value: c.ema20 })));
     }
     if (showVwap) {
-      const vwapLine = chart.addLineSeries({ color: vwapColor, lineWidth: 1, lineStyle: 2, priceLineVisible: false });
+      const vwapLine = chart.addLineSeries({
+        color: vwapColor,
+        lineWidth: 1,
+        lineStyle: 2,
+        priceLineVisible: false,
+        title: "VWAP",
+      });
       vwapLine.setData(data.candles.map((c) => ({ time: c.time as UTCTimestamp, value: c.vwap })));
+    }
+    if (data.stats) {
+      series.createPriceLine({
+        price: data.stats.pdh,
+        color: "rgba(25,229,140,0.45)",
+        lineWidth: 1,
+        lineStyle: 3,
+        axisLabelVisible: true,
+        title: "H",
+      });
+      series.createPriceLine({
+        price: data.stats.pdl,
+        color: "rgba(255,59,92,0.45)",
+        lineWidth: 1,
+        lineStyle: 3,
+        axisLabelVisible: true,
+        title: "L",
+      });
     }
     if (showSmc) {
       const activeZones = data.smc_zones
         .filter((z) => !z.mitigated && (z.zone_type.includes("ob") || z.zone_type.includes("fvg")))
         .slice(-6);
       for (const z of activeZones) {
+        const isBull = z.direction === 1;
+        const zoneColor = isBull ? profit : loss;
+        // Draw BOTH top and bottom boundaries of each OB / FVG zone
         series.createPriceLine({
-          price: (z.top + z.bottom) / 2,
-          color: z.direction === 1 ? buyColor : sellColor,
+          price: z.top,
+          color: zoneColor,
           lineWidth: 1,
           lineStyle: z.zone_type.includes("fvg") ? 2 : 0,
           axisLabelVisible: true,
-          title: `${z.zone_type.replace("_", " ").toUpperCase()}`,
+          title: `${z.zone_type.replace("_", " ").toUpperCase()} HI`,
+        });
+        series.createPriceLine({
+          price: z.bottom,
+          color: zoneColor,
+          lineWidth: 1,
+          lineStyle: 2,
+          axisLabelVisible: false,
+          title: `${z.zone_type.replace("_", " ").toUpperCase()} LO`,
         });
       }
       const markers = data.smc_zones
         .filter((z) => z.zone_type === "bos" || z.zone_type === "choch")
-        .slice(-8)
+        .slice(-10)
         .map((z) => ({
           time: z.confirmed_at_time as UTCTimestamp,
           position: z.direction === 1 ? ("belowBar" as const) : ("aboveBar" as const),
@@ -132,31 +189,40 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
     };
   }, [data, showEma, showVwap, showSmc]);
 
-  if (!data) {
-    return (
-      <div className="flex h-full w-full items-center justify-center bg-canvas text-xs font-mono text-fg-muted">
-        LOADING MARKET DATA… (FAIL-CLOSED: NO PLACEHOLDER PRICES)
-      </div>
-    );
-  }
+  const s = data?.stats;
+  const cur = s?.currency ?? "";
 
   return (
-    <div className="relative h-full w-full bg-canvas">
+    <div className="relative h-full w-full min-h-[380px]">
+      {s && (
+        <div className="pointer-events-none absolute left-3 top-2 z-10 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded border border-border-subtle bg-surface/85 px-2.5 py-1 font-mono text-[10px] tabular-nums backdrop-blur-sm">
+          <span className="font-bold text-fg">{data?.symbol}</span>
+          <span className="text-fg-muted">O <span className="text-fg">{fmtPx(s.open, cur)}</span></span>
+          <span className="text-fg-muted">H <span className="text-profit">{fmtPx(s.high, cur)}</span></span>
+          <span className="text-fg-muted">L <span className="text-loss">{fmtPx(s.low, cur)}</span></span>
+          <span className="text-fg-muted">C <span className="text-fg font-semibold">{fmtPx(s.close, cur)}</span></span>
+          <span className={s.chgPct >= 0 ? "text-profit font-semibold" : "text-loss font-semibold"}>
+            {s.chgPct >= 0 ? "+" : ""}
+            {s.chgPct.toFixed(2)}%
+          </span>
+          <span className="text-fg-muted">VOL <span className="text-fg">{fmtCompact(s.volume)}</span></span>
+          <span className="text-fg-muted">RVOL <span className="text-fg">{s.relVol.toFixed(2)}×</span></span>
+          <span className="text-fg-muted">RSI14 <span className="text-fg">{s.rsi14.toFixed(1)}</span></span>
+          <span className="text-fg-muted">ATR <span className="text-fg">{fmtPx(s.atr14, "")}</span></span>
+          <span className="text-fg-muted">POC <span className="text-warning">{fmtPx(s.poc, cur)}</span></span>
+          {s.high52w && s.low52w ? (
+            <span className="text-fg-muted">
+              52W <span className="text-fg-secondary">{fmtPx(s.low52w, "")}–{fmtPx(s.high52w, "")}</span>
+            </span>
+          ) : null}
+        </div>
+      )}
       <div ref={containerRef} className="h-full w-full" />
-      <div className="pointer-events-none absolute left-3 top-2 flex items-center gap-2 text-[11px] font-mono">
-        <span className="border border-border-subtle bg-surface/90 px-1.5 py-0.5 text-fg">
-          {data.symbol} · {data.timeframe}
-        </span>
-        {data.is_synthetic_orderflow ? (
-          <span className="border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-warning">
-            SAMPLE FALLBACK (OFFLINE)
-          </span>
-        ) : (
-          <span className="border border-profit/40 bg-profit/10 px-1.5 py-0.5 text-profit">
-            LIVE OHLC · RESEARCH FEED
-          </span>
-        )}
-      </div>
+      {!data && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-xs text-fg-muted">
+          Loading live candles & causal SMC zones…
+        </div>
+      )}
     </div>
   );
 }

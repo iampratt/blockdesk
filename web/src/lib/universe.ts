@@ -1,6 +1,23 @@
 export type MarketId = "india" | "us" | "crypto";
 export type SortMode = "MAX_GAINS" | "SETUP_SCORE" | "FLOW_SCORE";
 export type ObStatus = "IN_ZONE" | "RETESTED_HELD" | "UNTESTED";
+export type DataTier = "LIVE" | "CACHED" | "SAMPLE";
+
+export interface VolumeProfileBin {
+  price: number;
+  vol: number;
+  buyVol: number;
+  sellVol: number;
+}
+
+export interface MiniCandle {
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  v: number;
+}
 
 export interface StockFlowRow {
   symbol: string;
@@ -9,9 +26,18 @@ export interface StockFlowRow {
   market: MarketId;
   sector: string;
   currency: "₹" | "$";
+  isLive: boolean;
+  dataTier: DataTier;
   ltp: number;
   chgPct: number;
   chgAbs: number;
+  dayOpen: number;
+  dayHigh: number;
+  dayLow: number;
+  volume: number;
+  relVol: number;
+  rsi14: number;
+  atr14: number;
   vwap: number;
   poc: number;
   buyPct: number;
@@ -34,20 +60,36 @@ export interface StockFlowRow {
   obTop: number;
   obStatus: ObStatus;
   s1: number;
+  s2: number;
   r1: number;
   r2: number;
+  riskPct: number;
   rr: number;
   spark: number[];
+  miniCandles: MiniCandle[];
+  volumeProfile: VolumeProfileBin[];
   rank: number;
   rankSide: number;
   rankPct: number;
 }
 
+export interface IndexTapeItem {
+  symbol: string;
+  label: string;
+  price: number;
+  chgPct: number;
+  isLive: boolean;
+}
+
 export interface UniversePayload {
-  source: "SAMPLE";
+  source: DataTier;
+  liveCount: number;
+  fetchedAt?: string;
+  sourceNote?: string;
   totalCount: number;
   bullCount: number;
   bearCount: number;
+  indices?: IndexTapeItem[];
   sectors: Array<{ sector: string; count: number; avgChgPct: number }>;
   heroBull: StockFlowRow[];
   heroBear: StockFlowRow[];
@@ -318,10 +360,23 @@ function buildRow(item: SeedItem): StockFlowRow {
     obTop,
     obStatus,
     s1,
+    s2: r2(s1 * 0.985),
     r1,
     r2: r2Lvl,
+    riskPct: r2((Math.abs(ltp - (isBull ? obBot : obTop)) / Math.max(1e-6, ltp)) * 100),
     rr,
     spark,
+    miniCandles: [],
+    volumeProfile: [],
+    isLive: false,
+    dataTier: "SAMPLE",
+    dayOpen: spark[0] ?? ltp,
+    dayHigh: Math.max(...spark, ltp),
+    dayLow: Math.min(...spark, ltp),
+    volume: 0,
+    relVol: 1,
+    rsi14: isBull ? 58 : 42,
+    atr14: r2(ltp * 0.012),
     rank: 0,
     rankSide: 0,
     rankPct: 0,
@@ -421,6 +476,7 @@ export function getUniversePayload(opts?: {
 
   return {
     source: "SAMPLE",
+    liveCount: 0,
     totalCount: scoped.length,
     bullCount,
     bearCount,

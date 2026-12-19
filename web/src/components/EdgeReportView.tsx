@@ -1,74 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { BacktestMetrics } from "@/lib/types";
 
 interface RuleTrend {
   title: string;
-  verdict: "HOLDING" | "WEAKENING" | "UNCLEAR";
+  verdict: "HOLDING" | "WEAKENING" | "NO EDGE" | "UNCLEAR";
   met: number[];
   broken: number[];
+  labels: string[];
+  metTrades: number;
+  brokenTrades: number;
   note: string;
 }
 
-const RULE_TRENDS: RuleTrend[] = [
-  {
-    title: "OB Zone 0.5–1.5 ATR wide",
-    verdict: "UNCLEAR",
-    met: [39, 38, 37, 39, 40, 38, 37, 38, 37, 38],
-    broken: [35, 36, 37, 35, 36, 37, 36, 35, 34, 36],
-    note: "Research-only demo sample · validate on live broker history before live use",
-  },
-  {
-    title: "Retest within 60 bars",
-    verdict: "WEAKENING",
-    met: [40, 39, 38, 39, 38, 37, 38, 36, 37, 37],
-    broken: [31, 33, 25, 39, 28, 35, 41, 44, 27, 33],
-    note: "4w gap narrowed — monitor out-of-sample before increasing risk",
-  },
-  {
-    title: "Trade aligned with VWAP",
-    verdict: "HOLDING",
-    met: [42, 41, 43, 40, 44, 42, 41, 43, 42, 44],
-    broken: [33, 35, 34, 32, 33, 34, 35, 31, 32, 31],
-    note: "Consistent positive spread between met vs. broken trades",
-  },
-  {
-    title: "Causal FVG (candle-3 close)",
-    verdict: "HOLDING",
-    met: [41, 40, 42, 43, 41, 44, 43, 42, 44, 45],
-    broken: [34, 33, 35, 32, 34, 33, 35, 34, 33, 32],
-    note: "Zero look-ahead enforced across all backtest & live evaluations",
-  },
-  {
-    title: "Impulse under 5× range",
-    verdict: "WEAKENING",
-    met: [39, 38, 37, 38, 37, 36, 37, 36, 37, 36],
-    broken: [28, 31, 39, 27, 30, 38, 41, 36, 31, 33],
-    note: "Over-extended impulses show higher mean-reversion failure rate",
-  },
-  {
-    title: "Retest inside killzone / active session",
-    verdict: "HOLDING",
-    met: [43, 42, 44, 43, 45, 44, 43, 42, 44, 45],
-    broken: [31, 30, 29, 31, 28, 30, 29, 28, 29, 28],
-    note: "Avoids thin open/close spreads and low-liquidity chop",
-  },
-];
+interface EdgePayload {
+  source: "LIVE" | "CACHED" | "SAMPLE";
+  sampleSymbols: number;
+  totalSetups: number;
+  rules: RuleTrend[];
+}
 
 function RuleChart({ rule }: { rule: RuleTrend }) {
   const w = 260;
-  const h = 92;
-  const min = 15;
-  const max = 55;
-  const toY = (v: number) => h - 10 - ((v - min) / (max - min)) * (h - 20);
-  const toX = (i: number) => 16 + (i / (rule.met.length - 1)) * (w - 32);
+  const h = 96;
+  const vals = [...rule.met, ...rule.broken].filter((v) => v > 0);
+  const min = Math.max(0, Math.min(...(vals.length ? vals : [20])) - 10);
+  const max = Math.min(100, Math.max(...(vals.length ? vals : [70])) + 10);
+  const span = Math.max(10, max - min);
+  const toY = (v: number) => h - 12 - ((v - min) / span) * (h - 24);
+  const toX = (i: number) => 18 + (i / Math.max(1, rule.met.length - 1)) * (w - 36);
   const pts = (arr: number[]) => arr.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(" ");
+
   const badgeClass =
     rule.verdict === "HOLDING"
       ? "border-profit/40 bg-profit/10 text-profit"
       : rule.verdict === "WEAKENING"
       ? "border-warning/40 bg-warning/10 text-warning"
+      : rule.verdict === "NO EDGE"
+      ? "border-loss/40 bg-loss/10 text-loss"
       : "border-border-input bg-elevated text-fg-secondary";
 
   return (
@@ -79,23 +49,22 @@ function RuleChart({ rule }: { rule: RuleTrend }) {
           {rule.verdict}
         </span>
       </div>
-      <div className="mb-2 font-mono text-[10px] text-fg-muted">{rule.note}</div>
+      <div className="mb-1.5 font-mono text-[10px] text-fg-muted">{rule.note}</div>
       <svg viewBox={`0 0 ${w} ${h}`} className="h-24 w-full">
-        <rect x={w * 0.65} y={6} width={w * 0.3} height={h - 12} fill="rgba(255,255,255,0.03)" />
-        <line x1={16} y1={toY(40)} x2={w - 16} y2={toY(40)} stroke="rgba(255,255,255,0.06)" />
-        <line x1={16} y1={toY(30)} x2={w - 16} y2={toY(30)} stroke="rgba(255,255,255,0.06)" />
-        <polyline points={pts(rule.met)} fill="none" stroke="var(--buy)" strokeWidth="1.6" />
+        <rect x={w * 0.65} y={6} width={w * 0.3} height={h - 14} fill="rgba(148,163,184,0.05)" />
+        <line x1={18} y1={toY(50)} x2={w - 18} y2={toY(50)} stroke="rgba(148,163,184,0.14)" strokeDasharray="3 3" />
+        <polyline points={pts(rule.met)} fill="none" stroke="var(--buy)" strokeWidth="1.7" />
         <polyline points={pts(rule.broken)} fill="none" stroke="var(--sell)" strokeWidth="1.4" strokeDasharray="4 2" />
         {rule.met.map((v, i) => (
-          <circle key={`m${i}`} cx={toX(i)} cy={toY(v)} r="2" fill="var(--buy)" />
+          <circle key={`m${i}`} cx={toX(i)} cy={toY(v)} r="2.2" fill="var(--buy)" />
         ))}
         {rule.broken.map((v, i) => (
-          <circle key={`b${i}`} cx={toX(i)} cy={toY(v)} r="2" fill="var(--sell)" />
+          <circle key={`b${i}`} cx={toX(i)} cy={toY(v)} r="2.2" fill="var(--sell)" />
         ))}
       </svg>
       <div className="mt-1 flex items-center justify-between font-mono text-[10px] tabular-nums">
-        <span className="text-buy">● met {rule.met[rule.met.length - 1]}%</span>
-        <span className="text-sell">● broken {rule.broken[rule.broken.length - 1]}%</span>
+        <span className="text-buy">● met {rule.met[rule.met.length - 1]}% (n={rule.metTrades})</span>
+        <span className="text-sell">● broken {rule.broken[rule.broken.length - 1]}% (n={rule.brokenTrades})</span>
       </div>
     </div>
   );
@@ -105,6 +74,16 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
   const [strategy, setStrategy] = useState("smc_ob_retest");
   const [btResult, setBtResult] = useState<{ full: BacktestMetrics; out_of_sample: BacktestMetrics } | null>(null);
   const [running, setRunning] = useState(false);
+  const [edge, setEdge] = useState<EdgePayload | null>(null);
+  const [loadingEdge, setLoadingEdge] = useState(true);
+
+  useEffect(() => {
+    setLoadingEdge(true);
+    fetch(`${apiBase}/api/edge`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: EdgePayload | null) => d && setEdge(d))
+      .finally(() => setLoadingEdge(false));
+  }, [apiBase]);
 
   const runBt = async () => {
     setRunning(true);
@@ -121,14 +100,28 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-canvas p-4">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-border-subtle pb-3">
+    <div className="flex h-full flex-col gap-3 overflow-y-auto p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
         <div>
-          <h1 className="font-mono text-sm font-bold text-fg">Edge Report · Order-Block Rules Over Time</h1>
-          <p className="mt-0.5 font-mono text-[11px] text-fg-muted">
-            Compares trades that met each rule vs. broke it. Sample data shown for UI preview — research only, not advice.
+          <div className="flex items-center gap-2">
+            <h2 className="font-mono text-sm font-bold text-fg">Edge Report · Order-Block Rules Over Time</h2>
+            {edge && (
+              <span
+                className={`border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
+                  edge.source === "LIVE"
+                    ? "border-profit/40 bg-profit/10 text-profit"
+                    : "border-warning/40 bg-warning/10 text-warning"
+                }`}
+              >
+                {edge.source} · {edge.totalSetups} setups / {edge.sampleSymbols} syms
+              </span>
+            )}
+          </div>
+          <p className="font-mono text-[11px] text-fg-muted">
+            Real forward win-rate computed from 1-month 15m OHLCV candles across live markets — trades that met each rule vs. broke it.
           </p>
         </div>
+
         <div className="flex items-center gap-2">
           <select
             value={strategy}
@@ -138,45 +131,45 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
             <option value="smc_ob_retest">smc_ob_retest</option>
             <option value="fvg_fill">fvg_fill</option>
             <option value="orb">orb</option>
-            <option value="vwap_reversion">vwap_reversion</option>
+            <option value="vwap_mr">vwap_mr</option>
             <option value="ema_swing">ema_swing</option>
           </select>
           <button
             type="button"
             onClick={runBt}
             disabled={running}
-            className="border border-border-input bg-elevated px-3 py-1 font-mono text-xs font-semibold uppercase text-fg hover:bg-muted disabled:opacity-50"
+            className="border border-border-input bg-elevated px-3 py-1 font-mono text-xs font-semibold text-fg hover:bg-muted disabled:opacity-50"
           >
-            {running ? "Running…" : `Run Backtest (${activeSymbol})`}
+            {running ? "RUNNING…" : `RUN BACKTEST (${activeSymbol})`}
           </button>
         </div>
       </div>
 
       {btResult && (
-        <div className="mb-4 grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {[
-            { title: "Full Sample (Net of Cost)", m: btResult.full },
-            { title: "Out-of-Sample Walk-Forward (30%)", m: btResult.out_of_sample },
-          ].map(({ title, m }) => (
-            <div key={title} className="border border-border-subtle bg-surface p-3 font-mono text-xs">
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg-secondary">{title}</div>
-              <div className="grid grid-cols-2 gap-y-1.5 tabular-nums">
-                <span className="text-fg-muted">Net Return</span>
+            { label: "Full Sample (Net of Cost)", m: btResult.full },
+            { label: "Out-of-Sample Walk-Forward (30%)", m: btResult.out_of_sample },
+          ].map(({ label, m }) => (
+            <div key={label} className="border border-border-subtle bg-surface p-3 font-mono text-xs tabular-nums">
+              <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-fg-muted">{label}</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <span className="text-fg-secondary">Net Return</span>
                 <span className={`text-right ${m.net_return_pct >= 0 ? "text-profit" : "text-loss"}`}>
-                  {(m.net_return_pct * 100).toFixed(2)}%
+                  {m.net_return_pct.toFixed(2)}%
                 </span>
-                <span className="text-fg-muted">Max DD</span>
-                <span className="text-right text-loss">{(m.max_drawdown_pct * 100).toFixed(2)}%</span>
-                <span className="text-fg-muted">Sharpe</span>
+                <span className="text-fg-secondary">Max DD</span>
+                <span className="text-right text-loss">{m.max_drawdown_pct.toFixed(2)}%</span>
+                <span className="text-fg-secondary">Sharpe</span>
                 <span className="text-right text-fg">{m.sharpe.toFixed(2)}</span>
-                <span className="text-fg-muted">Fees + Tax</span>
-                <span className="text-right text-fg-secondary">{m.total_fees_and_tax.toFixed(2)}</span>
-                <span className="text-fg-muted">Fills</span>
-                <span className="text-right text-fg">{m.num_fills}</span>
+                <span className="text-fg-secondary">Fees + Tax</span>
+                <span className="text-right text-fg">{m.total_fees_and_tax.toFixed(2)}</span>
+                <span className="text-fg-secondary">Fills</span>
+                <span className="text-right text-fg">{m.num_fills ?? m.fill_count ?? 0}</span>
               </div>
-              {m.overfit_warning && (
+              {(m.overfit_warning || m.sample_warning) && (
                 <div className="mt-2 border border-warning/40 bg-warning/10 p-1.5 text-[10px] text-warning">
-                  {m.overfit_warning}
+                  {m.overfit_warning ?? m.sample_warning}
                 </div>
               )}
             </div>
@@ -184,11 +177,21 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
         </div>
       )}
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {RULE_TRENDS.map((rule) => (
-          <RuleChart key={rule.title} rule={rule} />
-        ))}
-      </div>
+      {loadingEdge ? (
+        <div className="flex h-48 items-center justify-center border border-border-subtle bg-surface font-mono text-xs text-fg-muted">
+          Evaluating causal SMC rules across live 1-month market data…
+        </div>
+      ) : edge && edge.rules.length > 0 ? (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {edge.rules.map((r) => (
+            <RuleChart key={r.title} rule={r} />
+          ))}
+        </div>
+      ) : (
+        <div className="flex h-40 items-center justify-center border border-border-subtle bg-surface font-mono text-xs text-fg-muted">
+          No live rule-trend data available right now. Check connectivity and refresh.
+        </div>
+      )}
     </div>
   );
 }
