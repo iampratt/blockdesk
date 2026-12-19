@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Download, ShieldCheck } from "lucide-react";
 import { STRATEGY_LIBRARY } from "@/lib/strategies";
+import { TOTAL_STRATEGY_COUNT } from "@/lib/strategyCatalog";
 import type { BacktestMetrics } from "@/lib/types";
 
 interface RuleTrend {
@@ -74,7 +75,9 @@ function RuleChart({ rule }: { rule: RuleTrend }) {
 
 export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string; apiBase: string }) {
   const [strategy, setStrategy] = useState("smc_ob_retest");
-  const [btResult, setBtResult] = useState<{ full: BacktestMetrics; out_of_sample: BacktestMetrics } | null>(null);
+  const [timeframe, setTimeframe] = useState<"5m" | "15m" | "1h" | "1D">("5m");
+  const [feePreset, setFeePreset] = useState<"default" | "zero" | "conservative" | "crypto_slip">("default");
+  const [btResult, setBtResult] = useState<{ full: BacktestMetrics; in_sample?: BacktestMetrics; out_of_sample: BacktestMetrics } | null>(null);
   const [running, setRunning] = useState(false);
   const [checkingLa, setCheckingLa] = useState(false);
   const [lookahead, setLookahead] = useState<{ ok: boolean; detail: string; mismatches?: number } | null>(null);
@@ -89,13 +92,25 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
       .finally(() => setLoadingEdge(false));
   }, [apiBase]);
 
+  const buildCostOverride = () => {
+    if (feePreset === "zero") return { brokerage_bps: 0, exchange_fee_bps: 0, tax_bps: 0, slippage_bps: 0 };
+    if (feePreset === "conservative") return { brokerage_bps: 5, exchange_fee_bps: 1, tax_bps: 4, slippage_bps: 5 };
+    if (feePreset === "crypto_slip") return { brokerage_bps: 12, exchange_fee_bps: 0, tax_bps: 0, slippage_bps: 8 };
+    return undefined;
+  };
+
   const runBt = async () => {
     setRunning(true);
     try {
       const res = await fetch(`${apiBase}/api/backtest`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol: activeSymbol, strategy }),
+        body: JSON.stringify({
+          symbol: activeSymbol,
+          strategy,
+          timeframe,
+          cost_override: buildCostOverride(),
+        }),
       });
       if (res.ok) setBtResult(await res.json());
     } finally {
@@ -110,7 +125,7 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
       const res = await fetch(`${apiBase}/api/backtest/lookahead`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol: activeSymbol, strategy, timeframe: "5m", source: "demo" }),
+        body: JSON.stringify({ symbol: activeSymbol, strategy, timeframe, source: "demo" }),
       });
       if (res.ok) {
         setLookahead(await res.json());
@@ -137,13 +152,16 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
 
   return (
     <div className="flex h-full flex-col gap-3 overflow-y-auto p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
+      <div className="ob-card flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="font-mono text-sm font-bold text-fg">Edge Report · Order-Block Rules Over Time</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-bold tracking-tight text-fg">Edge Report &amp; Backtest Lab</h2>
+            <span className="rounded-full border border-buy/40 bg-buy/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-buy">
+              {TOTAL_STRATEGY_COUNT} catalog · 18 backtestable
+            </span>
             {edge && (
               <span
-                className={`border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
+                className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                   edge.source === "LIVE"
                     ? "border-profit/40 bg-profit/10 text-profit"
                     : "border-warning/40 bg-warning/10 text-warning"
@@ -153,7 +171,7 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
               </span>
             )}
           </div>
-          <p className="font-mono text-[11px] text-fg-muted">
+          <p className="mt-1 text-xs text-fg-muted">
             Real forward win-rate computed from 1-month 15m OHLCV candles across live markets — trades that met each rule vs. broke it.
           </p>
         </div>
@@ -163,7 +181,7 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
             value={strategy}
             onChange={(e) => setStrategy(e.target.value)}
             aria-label="Select strategy to backtest"
-            className="border border-border-input bg-surface px-2 py-1 font-mono text-xs text-fg"
+            className="h-8 rounded-lg border border-border-input bg-canvas px-2 font-mono text-[11px] text-fg"
           >
             {STRATEGY_LIBRARY.map((s) => (
               <option key={s.id} value={s.id}>
@@ -171,27 +189,49 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
               </option>
             ))}
           </select>
+          <select
+            value={timeframe}
+            onChange={(e) => setTimeframe(e.target.value as "5m" | "15m" | "1h" | "1D")}
+            aria-label="Backtest timeframe"
+            className="h-8 rounded-lg border border-border-input bg-canvas px-2 font-mono text-[11px] text-fg"
+          >
+            <option value="5m">5m</option>
+            <option value="15m">15m</option>
+            <option value="1h">1h</option>
+            <option value="1D">1D</option>
+          </select>
+          <select
+            value={feePreset}
+            onChange={(e) => setFeePreset(e.target.value as "default" | "zero" | "conservative" | "crypto_slip")}
+            aria-label="Fee and slippage preset"
+            className="h-8 rounded-lg border border-border-input bg-canvas px-2 text-[11px] text-fg"
+          >
+            <option value="default">Market Fees</option>
+            <option value="zero">Zero-Fee</option>
+            <option value="conservative">Conservative 2×</option>
+            <option value="crypto_slip">High-Slip Crypto</option>
+          </select>
           <button
             type="button"
             onClick={runBt}
             disabled={running}
-            className="border border-border-input bg-elevated px-3 py-1 font-mono text-xs font-semibold text-fg hover:bg-muted disabled:opacity-50"
+            className="h-8 rounded-lg border border-border-input bg-elevated px-3 text-[11px] font-semibold text-fg hover:bg-muted disabled:opacity-50"
           >
-            {running ? "RUNNING…" : `RUN BACKTEST (${activeSymbol})`}
+            {running ? "Running…" : `Run (${activeSymbol})`}
           </button>
           <button
             type="button"
             onClick={runLookahead}
             disabled={checkingLa}
-            className="flex items-center gap-1 border border-buy/45 bg-buy/10 px-2.5 py-1 font-mono text-xs font-semibold text-buy hover:bg-buy/20 disabled:opacity-50"
+            className="flex h-8 items-center gap-1 rounded-lg border border-buy/45 bg-buy/12 px-2.5 text-[11px] font-semibold text-buy hover:bg-buy/20 disabled:opacity-50"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
-            {checkingLa ? "CHECKING…" : "LOOKAHEAD CHECK"}
+            {checkingLa ? "Checking…" : "LOOKAHEAD CHECK"}
           </button>
           <button
             type="button"
             onClick={exportEdgeJson}
-            className="flex items-center gap-1 border border-border-subtle bg-canvas px-2 py-1 font-mono text-xs text-fg-secondary hover:border-border-input hover:text-fg"
+            className="flex h-8 items-center gap-1 rounded-lg border border-border-subtle bg-canvas px-2.5 text-[11px] text-fg-secondary hover:border-border-input hover:text-fg"
           >
             <Download className="h-3.5 w-3.5" />
             JSON
@@ -201,7 +241,7 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
 
       {lookahead && (
         <div
-          className={`border p-2.5 font-mono text-[11px] ${
+          className={`rounded-xl border p-3 font-mono text-xs ${
             lookahead.ok
               ? "border-profit/45 bg-profit/10 text-profit"
               : "border-warning/45 bg-warning/10 text-warning"
@@ -212,40 +252,61 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
       )}
 
       {btResult && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {[
-            { label: "Full Sample (Net of Cost)", m: btResult.full },
-            { label: "Out-of-Sample Walk-Forward (30%)", m: btResult.out_of_sample },
-          ].map(({ label, m }) => (
-            <div key={label} className="border border-border-subtle bg-surface p-3 font-mono text-xs tabular-nums">
-              <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-fg-muted">{label}</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <span className="text-fg-secondary">Net Return</span>
-                <span className={`text-right ${m.net_return_pct >= 0 ? "text-profit" : "text-loss"}`}>
-                  {m.net_return_pct.toFixed(2)}%
-                </span>
-                <span className="text-fg-secondary">Max DD</span>
-                <span className="text-right text-loss">{m.max_drawdown_pct.toFixed(2)}%</span>
-                <span className="text-fg-secondary">Sharpe</span>
-                <span className="text-right text-fg">{m.sharpe.toFixed(2)}</span>
-                <span className="text-fg-secondary">Fees + Tax</span>
-                <span className="text-right text-fg">{m.total_fees_and_tax.toFixed(2)}</span>
-                <span className="text-fg-secondary">Fills</span>
-                <span className="text-right text-fg">{m.num_fills ?? m.fill_count ?? 0}</span>
-              </div>
-              {(m.overfit_warning || m.sample_warning) && (
-                <div className="mt-2 border border-warning/40 bg-warning/10 p-1.5 text-[10px] text-warning">
-                  {m.overfit_warning ?? m.sample_warning}
-                </div>
-              )}
+        <div className="space-y-2">
+          {btResult.in_sample && (
+            <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 font-mono text-[11px]">
+              <span className="text-fg-muted">IS → OOS Sharpe Drift</span>
+              <span
+                className={
+                  btResult.out_of_sample.sharpe < btResult.in_sample.sharpe - 0.8
+                    ? "font-bold text-warning"
+                    : "font-bold text-profit"
+                }
+              >
+                {btResult.in_sample.sharpe.toFixed(2)} → {btResult.out_of_sample.sharpe.toFixed(2)} (
+                {(btResult.out_of_sample.sharpe - btResult.in_sample.sharpe >= 0 ? "+" : "") +
+                  (btResult.out_of_sample.sharpe - btResult.in_sample.sharpe).toFixed(2)}
+                )
+              </span>
             </div>
-          ))}
+          )}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {[
+              { label: "Full Sample (Net of Cost)", m: btResult.full },
+              { label: "Out-of-Sample Walk-Forward (30%)", m: btResult.out_of_sample },
+            ].map(({ label, m }) => (
+              <div key={label} className="ob-card p-4 font-mono text-xs tabular-nums">
+                <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">{label}</div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <span className="font-sans text-fg-secondary">Net Return</span>
+                  <span className={`text-right ${m.net_return_pct >= 0 ? "text-profit" : "text-loss"}`}>
+                    {m.net_return_pct.toFixed(2)}%
+                  </span>
+                  <span className="font-sans text-fg-secondary">Max DD</span>
+                  <span className="text-right text-loss">{m.max_drawdown_pct.toFixed(2)}%</span>
+                  <span className="font-sans text-fg-secondary">Sharpe</span>
+                  <span className="text-right text-fg">{m.sharpe.toFixed(2)}</span>
+                  <span className="font-sans text-fg-secondary">Fees + Tax</span>
+                  <span className="text-right text-fg">{m.total_fees_and_tax.toFixed(2)}</span>
+                  <span className="font-sans text-fg-secondary">Fills</span>
+                  <span className="text-right text-fg">{m.num_fills ?? m.fill_count ?? 0}</span>
+                </div>
+                {(m.overfit_warning || m.sample_warning) && (
+                  <div className="mt-2.5 rounded-lg border border-warning/40 bg-warning/10 p-2 font-sans text-[11px] text-warning">
+                    {m.overfit_warning ?? m.sample_warning}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
       {loadingEdge ? (
-        <div className="flex h-48 items-center justify-center border border-border-subtle bg-surface font-mono text-xs text-fg-muted">
-          Evaluating causal SMC rules across live 1-month market data…
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="ob-skeleton h-44" />
+          <div className="ob-skeleton h-44" />
+          <div className="ob-skeleton h-44" />
         </div>
       ) : edge && edge.rules.length > 0 ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">

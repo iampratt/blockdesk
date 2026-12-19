@@ -108,6 +108,17 @@ export function exportJournalJson(entries: ManualJournalEntry[]): string {
   return JSON.stringify({ exportedAt: new Date().toISOString(), entries }, null, 2);
 }
 
+const FAV_STRAT_KEY = "blockdesk_fav_strategies_v1";
+
+export function loadFavoriteStrategies(): string[] {
+  const list = safeRead<string[]>(FAV_STRAT_KEY, []);
+  return Array.isArray(list) ? list : [];
+}
+
+export function saveFavoriteStrategies(ids: string[]): void {
+  safeWrite(FAV_STRAT_KEY, Array.from(new Set(ids)));
+}
+
 export function exportJournalCsv(entries: ManualJournalEntry[]): string {
   const header = "date,symbol,side,setup_tag,entry,exit,stop,qty,r_multiple,pnl,notes";
   const esc = (s: string) => `"${String(s ?? "").replace(/"/g, '""')}"`;

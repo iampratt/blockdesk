@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AlertTriangle, BookOpen, Info, Search, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, BookOpen, Info, Search, Sparkles, Star } from "lucide-react";
+import { loadFavoriteStrategies } from "@/lib/persistence";
 import {
   TOTAL_STRATEGY_COUNT,
   scoreStrategiesForChart,
@@ -116,7 +117,14 @@ export function ChartStrategyRail({
 }) {
   const [modeFilter, setModeFilter] = useState<CoreMode | "all">("all");
   const [query, setQuery] = useState("");
+  const [iconicOnly, setIconicOnly] = useState(false);
+  const [repaintSafe, setRepaintSafe] = useState(false);
+  const [favIds, setFavIds] = useState<string[]>([]);
   const [modalItem, setModalItem] = useState<ScoredStrategy | null>(null);
+
+  useEffect(() => {
+    setFavIds(loadFavoriteStrategies());
+  }, [modalItem]);
 
   const report = useMemo(() => {
     if (!chart || chart.candles.length < 10) return null;
@@ -130,6 +138,8 @@ export function ChartStrategyRail({
     return report.ranked.filter((item) => {
       const s = item.strategy;
       if (modeFilter !== "all" && s.mode !== modeFilter && s.modeFit[modeFilter] < 80) return false;
+      if (iconicOnly && s.popularity !== "Iconic") return false;
+      if (repaintSafe && s.repaintRisk) return false;
       if (
         q &&
         !s.name.toLowerCase().includes(q) &&
@@ -142,7 +152,7 @@ export function ChartStrategyRail({
       }
       return true;
     });
-  }, [report, modeFilter, query]);
+  }, [report, modeFilter, query, iconicOnly, repaintSafe]);
 
   return (
     <div className="flex h-full flex-col">
@@ -191,6 +201,27 @@ export function ChartStrategyRail({
             </button>
           ))}
         </div>
+
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setIconicOnly((v) => !v)}
+            className={`flex-1 rounded-md border py-1 text-[10px] font-semibold transition-colors ${
+              iconicOnly ? "border-warning/50 bg-warning/15 text-warning" : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
+            }`}
+          >
+            Iconic Only
+          </button>
+          <button
+            type="button"
+            onClick={() => setRepaintSafe((v) => !v)}
+            className={`flex-1 rounded-md border py-1 text-[10px] font-semibold transition-colors ${
+              repaintSafe ? "border-buy/50 bg-buy/15 text-buy" : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
+            }`}
+          >
+            Repaint-Safe
+          </button>
+        </div>
       </div>
 
       {/* Scored List */}
@@ -200,6 +231,22 @@ export function ChartStrategyRail({
             <div className="ob-skeleton h-16" />
             <div className="ob-skeleton h-16" />
             <div className="ob-skeleton h-16" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-lg border border-border-subtle bg-canvas p-4 text-center text-xs text-fg-muted">
+            <div>No strategies match those filters.</div>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setModeFilter("all");
+                setIconicOnly(false);
+                setRepaintSafe(false);
+              }}
+              className="mt-2 font-semibold text-buy underline"
+            >
+              Reset filters
+            </button>
           </div>
         ) : (
           filtered.slice(0, 60).map((item) => {
@@ -214,7 +261,8 @@ export function ChartStrategyRail({
                   className="ob-card-hover flex w-full flex-col gap-1.5 rounded-lg border border-border-subtle bg-canvas/85 p-2.5 text-left"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-semibold leading-snug text-fg group-hover:text-profit">
+                    <span className="flex items-center gap-1 text-xs font-semibold leading-snug text-fg group-hover:text-profit">
+                      {favIds.includes(s.id) && <Star className="h-3 w-3 shrink-0 fill-warning text-warning" />}
                       {s.shortName}
                     </span>
                     <span className={`shrink-0 rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${statusColor(item.status)}`}>

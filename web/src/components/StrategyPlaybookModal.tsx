@@ -1,18 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   BookOpen,
+  Check,
   CheckSquare,
+  Copy,
   FlaskConical,
   ShieldAlert,
   Square,
+  Star,
   Target,
   Ticket,
   TrendingUp,
   X,
 } from "lucide-react";
+import { loadFavoriteStrategies, saveFavoriteStrategies } from "@/lib/persistence";
 import type { CoreMode, RichStrategy, ScoredStrategy } from "@/lib/strategyCatalog";
 
 interface Props {
@@ -42,6 +46,41 @@ export function StrategyPlaybookModal({
   onOpenEdgeLab,
 }: Props) {
   const [checked, setChecked] = useState<Record<number, boolean>>({});
+  const [favs, setFavs] = useState<string[]>([]);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setFavs(loadFavoriteStrategies());
+    setChecked({});
+  }, [strategy.id]);
+
+  const isFav = favs.includes(strategy.id);
+  const toggleFav = () => {
+    const next = isFav ? favs.filter((id) => id !== strategy.id) : [...favs, strategy.id];
+    setFavs(next);
+    saveFavoriteStrategies(next);
+  };
+
+  const copyPlaybook = async () => {
+    const md = [
+      `# ${strategy.name} (${strategy.sourceTag})`,
+      `Mode: ${strategy.mode} | Style: ${strategy.style} | TF: ${strategy.timeframe}`,
+      `Indicators: ${strategy.indicators}`,
+      `Entry: ${strategy.entryRule}`,
+      `Exit: ${strategy.exitRule}`,
+      `Risk: ${strategy.riskNote}`,
+      `\nChecklist:`,
+      ...strategy.checklist.map((c) => `- [ ] ${c}`),
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(md);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
   const toggleCheck = (idx: number) => setChecked((prev) => ({ ...prev, [idx]: !prev[idx] }));
   const doneCount = strategy.checklist.filter((_, i) => checked[i]).length;
 
@@ -87,14 +126,38 @@ export function StrategyPlaybookModal({
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close strategy playbook"
-              className="rounded-lg border border-border-subtle p-1.5 text-fg-muted transition-colors hover:border-border-input hover:bg-elevated hover:text-fg"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={toggleFav}
+                title={isFav ? "Remove from favorite strategies" : "Star strategy"}
+                aria-label={isFav ? "Unstar strategy" : "Star strategy"}
+                className={`rounded-lg border p-1.5 transition-colors ${
+                  isFav
+                    ? "border-warning/50 bg-warning/15 text-warning"
+                    : "border-border-subtle text-fg-muted hover:text-warning"
+                }`}
+              >
+                <Star className={`h-4 w-4 ${isFav ? "fill-warning" : ""}`} />
+              </button>
+              <button
+                type="button"
+                onClick={copyPlaybook}
+                title="Copy playbook rules & checklist"
+                aria-label="Copy playbook rules"
+                className="rounded-lg border border-border-subtle p-1.5 text-fg-muted transition-colors hover:bg-elevated hover:text-fg"
+              >
+                {copied ? <Check className="h-4 w-4 text-profit" /> : <Copy className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close strategy playbook"
+                className="rounded-lg border border-border-subtle p-1.5 text-fg-muted transition-colors hover:border-border-input hover:bg-elevated hover:text-fg"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
             {scored && (
               <div className="rounded-xl border border-profit/40 bg-profit/10 px-3 py-1.5 text-right">
                 <div className="text-[10px] font-semibold uppercase tracking-wide text-profit/85">
@@ -219,9 +282,20 @@ export function StrategyPlaybookModal({
           <div className="rounded-xl border border-border-subtle bg-canvas/70 p-4">
             <div className="mb-2.5 flex items-center justify-between text-xs font-semibold">
               <span className="text-fg">Pre-Trade Confirmation Checklist</span>
-              <span className={`font-mono ${doneCount === strategy.checklist.length ? "text-profit" : "text-fg-muted"}`}>
-                {doneCount}/{strategy.checklist.length} Ready
-              </span>
+              <div className="flex items-center gap-3">
+                {doneCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setChecked({})}
+                    className="text-[11px] font-medium text-fg-muted hover:text-fg"
+                  >
+                    Clear All
+                  </button>
+                )}
+                <span className={`font-mono ${doneCount === strategy.checklist.length ? "text-profit" : "text-fg-muted"}`}>
+                  {doneCount}/{strategy.checklist.length} Ready
+                </span>
+              </div>
             </div>
             <div className="space-y-1.5">
               {strategy.checklist.map((item, idx) => (

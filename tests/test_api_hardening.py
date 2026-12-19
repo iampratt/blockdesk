@@ -288,3 +288,13 @@ def test_stress_test_and_positions_summary_endpoints() -> None:
     pos = client.get("/api/portfolio/positions")
     assert pos.status_code == 200
     assert "total_unrealized_pnl" in pos.json() and "positions" in pos.json()
+
+
+def test_fee_profiles_and_audit_verify_endpoints() -> None:
+    fees = client.get("/api/backtest/fees")
+    assert fees.status_code == 200
+    assert {"india", "us", "crypto"} == set(fees.json().keys())
+
+    av = client.get("/api/risk/audit/verify")
+    assert av.status_code == 200
+    assert av.json()["valid"] is True

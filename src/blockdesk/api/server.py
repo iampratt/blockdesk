@@ -360,6 +360,22 @@ def _resolve_cost_model(market: Market, override: CostOverride | None) -> CostMo
     )
 
 
+@app.get("/api/backtest/fees")
+def backtest_fees() -> dict[str, Any]:
+    return {m.value: CostModel.for_market(m).model_dump() for m in Market}
+
+
+@app.get("/api/risk/audit/verify")
+def risk_audit_verify() -> dict[str, Any]:
+    valid = _risk.audit.verify_chain()
+    recent = _risk.audit.read_recent(limit=25)
+    return {
+        "valid": valid,
+        "recent_count": len(recent),
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
 @app.post("/api/backtest")
 def backtest(req: BacktestReq) -> dict[str, Any]:
     try:

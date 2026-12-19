@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, BookMarked, Flame, ShieldAlert } from "lucide-react";
+import { AlertTriangle, BookMarked, Download, Flame, ShieldAlert, Star } from "lucide-react";
+import { loadFavoriteStrategies } from "@/lib/persistence";
 import { ALL_STRATEGIES, TOTAL_STRATEGY_COUNT, type RichStrategy } from "@/lib/strategyCatalog";
 import type { StrategyIntelligencePayload } from "@/lib/strategyScan";
 import type { TradingMode } from "@/lib/universe";
@@ -41,8 +42,16 @@ export function StrategyVaultView({
   const [data, setData] = useState<StrategyIntelligencePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [styleFilter, setStyleFilter] = useState<string>("all");
+  const [popularityFilter, setPopularityFilter] = useState<string>("all");
   const [selectedStrategy, setSelectedStrategy] = useState<RichStrategy | null>(null);
   const [onlyExecutable, setOnlyExecutable] = useState(false);
+  const [onlyRepaintSafe, setOnlyRepaintSafe] = useState(false);
+  const [onlyStarred, setOnlyStarred] = useState(false);
+  const [favIds, setFavIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    setFavIds(loadFavoriteStrategies());
+  }, [selectedStrategy]);
 
   useEffect(() => {
     let active = true;
@@ -65,7 +74,10 @@ export function StrategyVaultView({
   const filteredVault: RichStrategy[] = ALL_STRATEGIES.filter((s) => {
     if (mode !== "all" && s.mode !== mode && s.modeFit[mode] < 80) return false;
     if (styleFilter !== "all" && s.style !== styleFilter) return false;
+    if (popularityFilter !== "all" && s.popularity !== popularityFilter) return false;
     if (onlyExecutable && !s.executableInEngine) return false;
+    if (onlyRepaintSafe && s.repaintRisk) return false;
+    if (onlyStarred && !favIds.includes(s.id)) return false;
     if (
       q &&
       !s.name.toLowerCase().includes(q) &&
@@ -80,6 +92,33 @@ export function StrategyVaultView({
     }
     return true;
   });
+
+  const exportVaultCsv = () => {
+    const header = "id,name,mode,style,source,popularity,timeframe,win_rate,profit_factor,repaint_risk,executable";
+    const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+    const lines = filteredVault.map((s) =>
+      [
+        s.id,
+        esc(s.name),
+        s.mode,
+        esc(s.style),
+        esc(s.sourceTag),
+        esc(s.popularity),
+        esc(s.timeframe),
+        esc(s.typicalProfile.winRateRange),
+        esc(s.typicalProfile.profitFactorRange),
+        s.repaintRisk ? "yes" : "no",
+        s.executableInEngine ? "yes" : "no",
+      ].join(",")
+    );
+    const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "blockdesk-strategies.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const liveById = new Map((data?.leaderboard ?? []).map((row) => [row.definition.id, row]));
 
@@ -128,22 +167,50 @@ export function StrategyVaultView({
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setOnlyStarred((v) => !v)}
+            className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+              onlyStarred ? "border-warning/50 bg-warning/15 text-warning" : "border-border-subtle bg-surface text-fg-muted hover:text-fg"
+            }`}
+          >
+            <Star className={`h-3 w-3 ${onlyStarred ? "fill-warning" : ""}`} />
+            Starred ({favIds.length})
+          </button>
           <button
             type="button"
             onClick={() => setOnlyExecutable((v) => !v)}
-            className={`rounded-lg border px-3 py-1.5 text-[11.5px] font-medium transition-colors ${
-              onlyExecutable
-                ? "border-buy/50 bg-buy/15 text-buy"
-                : "border-border-subtle bg-surface text-fg-muted hover:text-fg"
+            className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+              onlyExecutable ? "border-buy/50 bg-buy/15 text-buy" : "border-border-subtle bg-surface text-fg-muted hover:text-fg"
             }`}
           >
-            Backtest Ready (18)
+            Backtest (18)
           </button>
+          <button
+            type="button"
+            onClick={() => setOnlyRepaintSafe((v) => !v)}
+            className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+              onlyRepaintSafe ? "border-profit/50 bg-profit/15 text-profit" : "border-border-subtle bg-surface text-fg-muted hover:text-fg"
+            }`}
+          >
+            Repaint-Safe
+          </button>
+          <select
+            value={popularityFilter}
+            onChange={(e) => setPopularityFilter(e.target.value)}
+            aria-label="Filter by popularity"
+            className="h-8 rounded-lg border border-border-input bg-surface px-2 text-[11px] text-fg outline-none focus:border-buy"
+          >
+            <option value="all">All Popularity</option>
+            <option value="Iconic">Iconic</option>
+            <option value="Very Popular">Very Popular</option>
+            <option value="Popular">Popular</option>
+          </select>
           <select
             value={styleFilter}
             onChange={(e) => setStyleFilter(e.target.value)}
-            className="h-8 rounded-lg border border-border-input bg-surface px-2.5 text-[11.5px] text-fg outline-none focus:border-buy"
+            className="h-8 rounded-lg border border-border-input bg-surface px-2.5 text-[11px] text-fg outline-none focus:border-buy"
           >
             <option value="all">All Styles ({filteredVault.length})</option>
             <option value="Momentum">Momentum</option>
@@ -153,6 +220,14 @@ export function StrategyVaultView({
             <option value="Rotation">Rotation</option>
             <option value="Income / Vol">Income / Vol</option>
           </select>
+          <button
+            type="button"
+            onClick={exportVaultCsv}
+            className="flex h-8 items-center gap-1 rounded-lg border border-border-input bg-canvas px-2.5 text-[11px] font-medium text-fg-secondary hover:text-fg"
+          >
+            <Download className="h-3.5 w-3.5" />
+            CSV
+          </button>
         </div>
       </div>
 
@@ -235,6 +310,9 @@ export function StrategyVaultView({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {favIds.includes(s.id) && (
+                        <Star className="h-3 w-3 fill-warning text-warning" />
+                      )}
                       <span className="rounded-full border border-buy/40 bg-buy/10 px-2 py-0.5 text-[10px] font-semibold capitalize text-buy">
                         {s.mode}
                       </span>
