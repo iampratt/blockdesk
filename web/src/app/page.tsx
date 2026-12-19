@@ -1,68 +1,75 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   BarChart3,
   BookOpen,
   CandlestickChart,
+  LayoutGrid,
+  Moon,
   OctagonAlert,
-  Radar,
+  Search,
+  Settings,
   ShieldCheck,
+  Sun,
 } from "lucide-react";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
+import { EdgeReportView } from "@/components/EdgeReportView";
 import { RiskMeterPanel } from "@/components/RiskMeterPanel";
-import type { BacktestMetrics, ChartPayload, ScanMatch } from "@/lib/types";
+import { TerminalView } from "@/components/TerminalView";
+import type { ChartPayload } from "@/lib/types";
+import type { SortMode, UniversePayload } from "@/lib/universe";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 
-type TabKey = "CH" | "SC" | "BT" | "JRN" | "RSK";
+type ViewKey = "TERM" | "CH" | "EDGE" | "RSK" | "JRN" | "SET";
 
-const TABS: Array<{ key: TabKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { key: "CH", label: "Chart", icon: CandlestickChart },
-  { key: "SC", label: "Scanner", icon: Radar },
-  { key: "BT", label: "Lab", icon: BarChart3 },
+const NAV_ITEMS: Array<{
+  key: ViewKey;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { key: "TERM", label: "Order Block Terminal", icon: LayoutGrid },
+  { key: "CH", label: "Full Chart", icon: CandlestickChart },
+  { key: "EDGE", label: "Edge Report & Lab", icon: BarChart3 },
+  { key: "RSK", label: "Risk Meter & Sizing", icon: ShieldCheck },
   { key: "JRN", label: "Journal", icon: BookOpen },
-  { key: "RSK", label: "Risk", icon: ShieldCheck },
+  { key: "SET", label: "Settings", icon: Settings },
 ];
 
-export default function BlockdeskTerminal() {
-  const [tab, setTab] = useState<TabKey>("CH");
-  const [symbols, setSymbols] = useState<Array<{ symbol: string; market: string }>>([]);
-  const [activeSymbol, setActiveSymbol] = useState("NSE:NIFTY");
+export default function BlockdeskApp() {
+  const [view, setView] = useState<ViewKey>("TERM");
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [market, setMarket] = useState<"all" | "india" | "us" | "crypto">("all");
+  const [sector, setSector] = useState("all");
+  const [sideFilter, setSideFilter] = useState<"all" | "bull" | "bear">("all");
+  const [sortMode, setSortMode] = useState<SortMode>("MAX_GAINS");
+  const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement | null>(null);
+
+  const [universe, setUniverse] = useState<UniversePayload | null>(null);
+  const [activeSymbol, setActiveSymbol] = useState("NSE:RELIANCE");
   const [chart, setChart] = useState<ChartPayload | null>(null);
   const [showEma, setShowEma] = useState(true);
   const [showVwap, setShowVwap] = useState(true);
   const [showSmc, setShowSmc] = useState(true);
 
-  const [riskPctInput, setRiskPctInput] = useState(0.75);
-  const [accountCapital, setAccountCapital] = useState(100000);
-  const [stopLossPct, setStopLossPct] = useState(1.0);
-  const [statusNotice, setStatusNotice] = useState<string | null>(null);
-
-  const [scannerRows, setScannerRows] = useState<ScanMatch[]>([]);
-  const [btResult, setBtResult] = useState<{ full: BacktestMetrics; out_of_sample: BacktestMetrics } | null>(null);
-  const [btStrategy, setBtStrategy] = useState("smc_ob_retest");
+  const [capital, setCapital] = useState(100000);
+  const [riskPct, setRiskPct] = useState(0.75);
+  const [stopPct, setStopPct] = useState(1.0);
   const [riskStatus, setRiskStatus] = useState<Record<string, unknown> | null>(null);
-  const [journalData, setJournalData] = useState<{ entries: Array<Record<string, unknown>>; attribution: Array<Record<string, unknown>> } | null>(null);
-  const [apiError, setApiError] = useState<string | null>(null);
-  const [clockUtc, setClockUtc] = useState("");
+  const [journalData, setJournalData] = useState<{
+    entries: Array<Record<string, unknown>>;
+    attribution: Array<Record<string, unknown>>;
+  } | null>(null);
   const [killConfirm, setKillConfirm] = useState(false);
-
-  const loadHealthAndSymbols = useCallback(async () => {
-    try {
-      const sRes = await fetch(`${API}/api/symbols`);
-      if (!sRes.ok) throw new Error(`HTTP ${sRes.status}`);
-      setSymbols(await sRes.json());
-      setApiError(null);
-    } catch {
-      setApiError("Backend offline — start FastAPI on 127.0.0.1:8000");
-    }
-  }, []);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [clockUtc, setClockUtc] = useState("");
 
   useEffect(() => {
-    loadHealthAndSymbols();
-  }, [loadHealthAndSymbols]);
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
 
   useEffect(() => {
     const tick = () => setClockUtc(new Date().toISOString().slice(11, 19) + " UTC");
@@ -72,35 +79,49 @@ export default function BlockdeskTerminal() {
   }, []);
 
   useEffect(() => {
-    fetch(`${API}/api/chart/${encodeURIComponent(activeSymbol)}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((d: ChartPayload) => {
-        setChart(d);
-        setApiError(null);
-      })
-      .catch(() => setApiError("Failed to load chart feed (fail-closed)"));
-  }, [activeSymbol]);
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const loadUniverse = useCallback(async () => {
+    const params = new URLSearchParams({
+      market,
+      sector,
+      side: sideFilter,
+      sort: sortMode,
+      q: search,
+    });
+    const res = await fetch(`${API}/api/universe?${params.toString()}`);
+    if (res.ok) setUniverse(await res.json());
+  }, [market, sector, sideFilter, sortMode, search]);
 
   useEffect(() => {
-    if (tab === "SC") {
-      fetch(`${API}/api/scanner`).then((r) => r.json()).then(setScannerRows).catch(() => setScannerRows([]));
-    } else if (tab === "RSK") {
-      fetch(`${API}/api/risk/status`).then((r) => r.json()).then(setRiskStatus).catch(() => setRiskStatus(null));
-    } else if (tab === "JRN") {
-      fetch(`${API}/api/journal`).then((r) => r.json()).then(setJournalData).catch(() => setJournalData(null));
+    loadUniverse();
+  }, [loadUniverse]);
+
+  useEffect(() => {
+    if (view !== "CH" && view !== "RSK") return;
+    fetch(`${API}/api/chart/${encodeURIComponent(activeSymbol)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: ChartPayload | null) => d && setChart(d))
+      .catch(() => {});
+  }, [activeSymbol, view]);
+
+  useEffect(() => {
+    if (view === "RSK") {
+      fetch(`${API}/api/risk/status`).then((r) => r.json()).then(setRiskStatus).catch(() => {});
+    } else if (view === "JRN") {
+      fetch(`${API}/api/journal`).then((r) => r.json()).then(setJournalData).catch(() => {});
     }
-  }, [tab]);
+  }, [view]);
 
-  const runBacktest = async () => {
-    const res = await fetch(`${API}/api/backtest`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ symbol: activeSymbol, strategy: btStrategy }),
-    });
-    if (res.ok) setBtResult(await res.json());
-  };
-
-  const triggerKillSwitch = async () => {
+  const triggerKill = async () => {
     if (!killConfirm) {
       setKillConfirm(true);
       return;
@@ -111,116 +132,216 @@ export default function BlockdeskTerminal() {
       body: JSON.stringify({ action: "freeze", reason: "web_kill_button" }),
     });
     if (res.ok) {
-      const d = await res.json();
-      setStatusNotice(`EMERGENCY FREEZE: cancelled=${d.cancelled_orders}, breaker=TRIPPED`);
+      setNotice("EMERGENCY FREEZE ACTIVATED · Breaker tripped (demo/helper mode)");
       setKillConfirm(false);
-      fetch(`${API}/api/risk/status`).then((r) => r.json()).then(setRiskStatus).catch(() => {});
     }
   };
 
   const lastCandle = chart?.candles[chart.candles.length - 1];
-  const riskBudgetAmt = (accountCapital * riskPctInput) / 100;
-  const estStopDistance = lastCandle ? (lastCandle.close * stopLossPct) / 100 : 0;
-  const suggestedUnits = estStopDistance > 0 ? Math.floor(riskBudgetAmt / estStopDistance) : 0;
+  const maxRiskAmt = (capital * riskPct) / 100;
+  const stopDist = lastCandle ? (lastCandle.close * stopPct) / 100 : 0;
+  const suggestedQty = stopDist > 0 ? Math.floor(maxRiskAmt / stopDist) : 0;
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-canvas text-fg">
-      {/* Persistent Top Bar + Mode Banner */}
-      <header className="flex h-10 shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-3">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 font-mono text-xs font-semibold tracking-tight">
-            <Activity className="h-3.5 w-3.5 text-buy" />
-            <span>blockdesk</span>
-          </div>
-          <span className="border border-warning/50 bg-warning/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-warning">
-            Paper Mode
-          </span>
-          <nav className="ml-2 flex items-center gap-1">
-            {TABS.map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setTab(key)}
-                className={`flex items-center gap-1.5 border px-2 py-1 text-[11px] font-mono transition-colors ${
-                  tab === key
-                    ? "border-border-input bg-elevated text-fg"
-                    : "border-transparent text-fg-muted hover:text-fg-secondary"
-                }`}
-              >
-                <Icon className="h-3 w-3" />
-                <span>{key}</span>
-                <span className="hidden sm:inline text-fg-secondary">{label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-[11px] tabular-nums text-fg-secondary">{clockUtc}</span>
+    <div className="flex h-screen overflow-hidden bg-canvas text-fg">
+      {/* Slim Left Icon Nav Rail */}
+      <nav className="flex w-12 shrink-0 flex-col items-center justify-between border-r border-border-subtle bg-surface py-2.5">
+        <div className="flex flex-col items-center gap-2">
           <button
             type="button"
-            onClick={triggerKillSwitch}
-            onBlur={() => setKillConfirm(false)}
-            className={`flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors ${
-              killConfirm
-                ? "border-destructive bg-destructive text-white"
-                : "border-destructive/50 bg-destructive/15 text-destructive hover:bg-destructive/25"
-            }`}
+            onClick={() => setView("TERM")}
+            title="blockdesk"
+            className="mb-2 flex h-8 w-8 items-center justify-center rounded border border-profit/40 bg-profit/10 text-profit"
           >
-            <OctagonAlert className="h-3.5 w-3.5" />
-            {killConfirm ? "Confirm Kill" : "Kill Switch"}
+            <Activity className="h-4 w-4" />
+          </button>
+          {NAV_ITEMS.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setView(key)}
+              title={label}
+              aria-label={label}
+              className={`flex h-8 w-8 items-center justify-center rounded border transition-colors ${
+                view === key
+                  ? "border-border-input bg-elevated text-fg"
+                  : "border-transparent text-fg-muted hover:bg-elevated/60 hover:text-fg-secondary"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-col items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-warning" title="Sample / Demo feed active" />
+          <button
+            type="button"
+            onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            title="Toggle Dark / Light Theme"
+            aria-label="Toggle theme"
+            className="flex h-8 w-8 items-center justify-center rounded border border-transparent text-fg-muted hover:bg-elevated hover:text-fg"
+          >
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
         </div>
-      </header>
+      </nav>
 
-      {apiError && (
-        <div className="border-b border-destructive/40 bg-destructive/10 px-3 py-1 font-mono text-[11px] text-destructive">
-          {apiError}
-        </div>
-      )}
-
-      {/* Main 3-Pane Workstation */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Left Watchlist */}
-        <aside className="flex w-44 shrink-0 flex-col border-r border-border-subtle bg-surface">
-          <div className="border-b border-border-subtle px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
-            Watchlist
-          </div>
-          <div className="flex-1 overflow-y-auto">
-            {symbols.map((s) => (
-              <button
-                key={s.symbol}
-                type="button"
-                onClick={() => {
-                  setActiveSymbol(s.symbol);
-                  setTab("CH");
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Dense Order-Block Top Bar */}
+        <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3">
+          <div className="flex min-w-0 items-center gap-2">
+            {/* Search Input */}
+            <div className="relative flex w-56 items-center">
+              <Search className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-fg-muted" />
+              <input
+                ref={searchRef}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  if (view !== "TERM") setView("TERM");
                 }}
-                className={`flex w-full items-center justify-between border-b border-border-subtle px-2.5 py-2 text-left transition-colors ${
-                  activeSymbol === s.symbol ? "bg-elevated text-fg" : "text-fg-secondary hover:bg-elevated/50"
+                placeholder={`Search ${universe?.totalCount ?? 118} instruments…`}
+                className="w-full border border-border-subtle bg-canvas py-1 pl-7 pr-8 font-mono text-[11px] text-fg placeholder:text-fg-muted focus:border-border-input focus:outline-none"
+              />
+              <span className="pointer-events-none absolute right-1.5 border border-border-subtle px-1 font-mono text-[9px] text-fg-muted">
+                ⌘K
+              </span>
+            </div>
+
+            {/* Market Tabs */}
+            <div className="hidden items-center border border-border-subtle sm:flex">
+              {(["all", "india", "us", "crypto"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => {
+                    setMarket(m);
+                    setSector("all");
+                  }}
+                  className={`px-2 py-1 font-mono text-[10px] uppercase transition-colors ${
+                    market === m ? "bg-elevated font-semibold text-fg" : "text-fg-muted hover:text-fg-secondary"
+                  }`}
+                >
+                  {m === "india" ? "IN" : m}
+                </button>
+              ))}
+            </div>
+
+            {/* Side Filter Pills */}
+            <div className="hidden items-center gap-1 md:flex">
+              <button
+                type="button"
+                onClick={() => setSideFilter("all")}
+                className={`border px-2 py-0.5 font-mono text-[10px] tabular-nums ${
+                  sideFilter === "all" ? "border-border-input bg-elevated text-fg" : "border-border-subtle text-fg-muted"
                 }`}
               >
-                <span className="font-mono text-[11px] font-medium">{s.symbol}</span>
-                <span className="font-mono text-[9px] uppercase text-fg-muted">{s.market}</span>
+                All {universe?.totalCount ?? "—"}
               </button>
-            ))}
-          </div>
-          <div className="border-t border-border-subtle p-2 text-[10px] font-mono text-fg-muted">
-            Shortcuts: CH · SC · BT · JRN · RSK
-          </div>
-        </aside>
+              <button
+                type="button"
+                onClick={() => setSideFilter("bull")}
+                className={`border px-2 py-0.5 font-mono text-[10px] tabular-nums ${
+                  sideFilter === "bull" ? "border-profit/60 bg-profit/15 text-profit" : "border-border-subtle text-profit/80"
+                }`}
+              >
+                ● Bull {universe?.bullCount ?? "—"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSideFilter("bear")}
+                className={`border px-2 py-0.5 font-mono text-[10px] tabular-nums ${
+                  sideFilter === "bear" ? "border-loss/60 bg-loss/15 text-loss" : "border-border-subtle text-loss/80"
+                }`}
+              >
+                ● Bear {universe?.bearCount ?? "—"}
+              </button>
+            </div>
 
-        {/* Center Main Pane */}
-        <main className="flex min-w-0 flex-1 flex-col bg-canvas">
-          {tab === "CH" && (
-            <>
-              <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-subtle bg-surface/60 px-3 text-[11px] font-mono">
+            {/* Sort Mode */}
+            <select
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as SortMode)}
+              aria-label="Sort mode"
+              className="hidden border border-border-subtle bg-canvas px-2 py-1 font-mono text-[10px] text-fg xl:block"
+            >
+              <option value="MAX_GAINS">Sort: Max Gains</option>
+              <option value="SETUP_SCORE">Sort: Setup Score</option>
+              <option value="FLOW_SCORE">Sort: Strongest Flow</option>
+            </select>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <span
+              className="border border-warning/40 bg-warning/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-warning"
+              title="Built-in deterministic sample universe — connect Zerodha Kite / local Python API for live quotes"
+            >
+              Sample · {clockUtc}
+            </span>
+            <button
+              type="button"
+              onClick={triggerKill}
+              onBlur={() => setKillConfirm(false)}
+              className={`flex items-center gap-1 border px-2 py-1 font-mono text-[10px] font-semibold uppercase ${
+                killConfirm
+                  ? "border-destructive bg-destructive text-white"
+                  : "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20"
+              }`}
+            >
+              <OctagonAlert className="h-3 w-3" />
+              {killConfirm ? "Confirm" : "Freeze"}
+            </button>
+          </div>
+        </header>
+
+        {notice && (
+          <div className="flex items-center justify-between border-b border-warning/40 bg-warning/10 px-3 py-1 font-mono text-[11px] text-warning">
+            <span>{notice}</span>
+            <button type="button" onClick={() => setNotice(null)} className="underline">
+              dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Active View */}
+        {view === "TERM" && (
+          <TerminalView
+            data={universe}
+            activeSector={sector}
+            onSelectSector={setSector}
+            sortMode={sortMode}
+            sideFilter={sideFilter}
+            onOpenChart={(sym) => {
+              setActiveSymbol(sym);
+              setView("CH");
+            }}
+            onOpenRisk={() => setView("RSK")}
+          />
+        )}
+
+        {view === "CH" && (
+          <div className="flex min-h-0 flex-1 overflow-hidden">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-subtle bg-surface/70 px-3 font-mono text-[11px]">
                 <div className="flex items-center gap-3">
-                  <span className="font-semibold text-fg">{activeSymbol}</span>
+                  <select
+                    value={activeSymbol}
+                    onChange={(e) => setActiveSymbol(e.target.value)}
+                    className="border border-border-subtle bg-canvas px-1.5 py-0.5 text-[11px] text-fg"
+                  >
+                    {(universe?.rows ?? []).slice(0, 60).map((r) => (
+                      <option key={r.symbol} value={r.symbol}>
+                        {r.symbol}
+                      </option>
+                    ))}
+                  </select>
                   <span className="tabular-nums text-fg-secondary">
-                    LTP: {lastCandle ? lastCandle.close.toFixed(2) : "—"}
+                    LTP {lastCandle ? lastCandle.close.toFixed(2) : "—"}
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   {[
                     { label: "EMA20", active: showEma, toggle: () => setShowEma((v) => !v) },
                     { label: "VWAP", active: showVwap, toggle: () => setShowVwap((v) => !v) },
@@ -231,9 +352,7 @@ export default function BlockdeskTerminal() {
                       type="button"
                       onClick={o.toggle}
                       className={`border px-1.5 py-0.5 text-[10px] ${
-                        o.active
-                          ? "border-border-input bg-elevated text-fg"
-                          : "border-border-subtle text-fg-muted"
+                        o.active ? "border-border-input bg-elevated text-fg" : "border-border-subtle text-fg-muted"
                       }`}
                     >
                       {o.label}
@@ -244,212 +363,139 @@ export default function BlockdeskTerminal() {
               <div className="min-h-0 flex-1">
                 <ChartWorkspace data={chart} showEma={showEma} showVwap={showVwap} showSmc={showSmc} />
               </div>
-            </>
-          )}
-
-          {tab === "SC" && (
-            <div className="flex-1 overflow-auto p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <h1 className="font-mono text-xs font-semibold uppercase tracking-wider text-fg">
-                  Scanner · Active Rule: ABOVE_VWAP ({scannerRows.length} matches)
-                </h1>
-              </div>
-              <table className="w-full border-collapse border border-border-subtle font-mono text-xs">
-                <thead>
-                  <tr className="bg-surface text-left text-[10px] uppercase tracking-wider text-fg-muted">
-                    <th className="border-b border-border-subtle px-3 py-2">Symbol</th>
-                    <th className="border-b border-border-subtle px-3 py-2">Market</th>
-                    <th className="border-b border-border-subtle px-3 py-2 text-right">Last</th>
-                    <th className="border-b border-border-subtle px-3 py-2">Why It Qualified</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {scannerRows.map((row) => (
-                    <tr
-                      key={row.symbol}
-                      onClick={() => {
-                        setActiveSymbol(row.symbol);
-                        setTab("CH");
-                      }}
-                      className="cursor-pointer border-b border-border-subtle hover:bg-elevated"
-                    >
-                      <td className="px-3 py-2 text-fg">{row.symbol}</td>
-                      <td className="px-3 py-2 uppercase text-fg-muted">{row.market}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-fg">{row.last_close.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-fg-secondary">{row.reasons.join(" · ")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
-          )}
 
-          {tab === "BT" && (
-            <div className="flex-1 overflow-auto p-4">
-              <div className="mb-4 flex items-center gap-2">
-                <select
-                  value={btStrategy}
-                  onChange={(e) => setBtStrategy(e.target.value)}
-                  className="border border-border-input bg-surface px-2 py-1 font-mono text-xs text-fg"
-                >
-                  <option value="smc_ob_retest">smc_ob_retest</option>
-                  <option value="fvg_fill">fvg_fill</option>
-                  <option value="orb">orb</option>
-                  <option value="vwap_reversion">vwap_reversion</option>
-                  <option value="ema_swing">ema_swing</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={runBacktest}
-                  className="border border-border-input bg-elevated px-3 py-1 font-mono text-xs font-semibold uppercase text-fg hover:bg-muted"
-                >
-                  Run Backtest + OOS
-                </button>
+            <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-border-subtle bg-surface p-3 lg:block">
+              <div className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-fg-secondary">
+                Sizing Helper · {activeSymbol}
               </div>
-              {btResult && (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {[
-                    { title: "Full Sample (Net of Cost)", m: btResult.full },
-                    { title: "Out-of-Sample Walk-Forward", m: btResult.out_of_sample },
-                  ].map(({ title, m }) => (
-                    <div key={title} className="border border-border-subtle bg-surface p-3 font-mono text-xs">
-                      <div className="mb-2 text-[11px] uppercase tracking-wider text-fg-secondary">{title}</div>
-                      <div className="grid grid-cols-2 gap-y-1.5 tabular-nums">
-                        <span className="text-fg-muted">Net Return</span>
-                        <span className={`text-right ${m.net_return_pct >= 0 ? "text-profit" : "text-loss"}`}>
-                          {(m.net_return_pct * 100).toFixed(2)}%
-                        </span>
-                        <span className="text-fg-muted">Max DD</span>
-                        <span className="text-right text-loss">{(m.max_drawdown_pct * 100).toFixed(2)}%</span>
-                        <span className="text-fg-muted">Sharpe</span>
-                        <span className="text-right text-fg">{m.sharpe.toFixed(2)}</span>
-                        <span className="text-fg-muted">Fees + Tax</span>
-                        <span className="text-right text-fg-secondary">{m.total_fees_and_tax.toFixed(2)}</span>
-                        <span className="text-fg-muted">Fills / Rejects</span>
-                        <span className="text-right text-fg">{m.num_fills} / {m.num_risk_rejections}</span>
-                      </div>
-                      {m.overfit_warning && (
-                        <div className="mt-2 border border-warning/40 bg-warning/10 p-1.5 text-[10px] text-warning">
-                          {m.overfit_warning}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {tab === "JRN" && (
-            <div className="flex-1 overflow-auto p-4 font-mono text-xs">
-              <div className="mb-3 text-[11px] uppercase tracking-wider text-fg-secondary">
-                Trade Journal & Weekly Setup Attribution
+              <div className="mb-2 grid grid-cols-2 gap-2 font-mono text-[11px]">
+                <label className="flex flex-col gap-0.5 text-fg-muted">
+                  Capital
+                  <input
+                    type="number"
+                    value={capital}
+                    onChange={(e) => setCapital(Math.max(0, Number(e.target.value)))}
+                    className="border border-border-input bg-canvas px-1.5 py-1 text-fg tabular-nums"
+                  />
+                </label>
+                <label className="flex flex-col gap-0.5 text-fg-muted">
+                  Stop %
+                  <input
+                    type="number"
+                    step={0.1}
+                    value={stopPct}
+                    onChange={(e) => setStopPct(Math.max(0.1, Number(e.target.value)))}
+                    className="border border-border-input bg-canvas px-1.5 py-1 text-fg tabular-nums"
+                  />
+                </label>
               </div>
-              {journalData && journalData.entries.length > 0 ? (
-                <pre className="border border-border-subtle bg-surface p-3 text-[11px] text-fg-secondary">
-                  {JSON.stringify(journalData, null, 2)}
-                </pre>
-              ) : (
-                <div className="border border-border-subtle bg-surface p-4 text-fg-muted">
-                  No closed journal entries yet. Record trades via CLI or POST /api/journal.
-                </div>
-              )}
-            </div>
-          )}
+              <div className="mb-3 flex justify-between border border-border-subtle bg-canvas px-2 py-1.5 font-mono text-[11px] tabular-nums">
+                <span className="text-fg-muted">Suggested Qty</span>
+                <span className="font-semibold text-profit">{suggestedQty} units</span>
+              </div>
+              <RiskMeterPanel onApplyRiskPct={(pct) => setRiskPct(pct)} />
+            </aside>
+          </div>
+        )}
 
-          {tab === "RSK" && (
-            <div className="flex-1 overflow-auto p-4 font-mono text-xs">
-              <div className="mb-3 text-[11px] uppercase tracking-wider text-fg-secondary">
+        {view === "EDGE" && <EdgeReportView activeSymbol={activeSymbol} apiBase={API} />}
+
+        {view === "RSK" && (
+          <div className="grid flex-1 gap-4 overflow-y-auto bg-canvas p-4 lg:grid-cols-[360px_1fr]">
+            <div className="border border-border-subtle bg-surface p-3">
+              <div className="mb-3 font-mono text-xs font-semibold uppercase tracking-wider text-fg">
+                Position Sizing Helper (No Execution)
+              </div>
+              <div className="mb-3 grid grid-cols-3 gap-2 font-mono text-[11px]">
+                <label className="flex flex-col gap-0.5 text-fg-muted">
+                  Capital
+                  <input
+                    type="number"
+                    value={capital}
+                    onChange={(e) => setCapital(Math.max(0, Number(e.target.value)))}
+                    className="border border-border-input bg-canvas px-1.5 py-1 text-fg tabular-nums"
+                  />
+                </label>
+                <label className="flex flex-col gap-0.5 text-fg-muted">
+                  Risk %
+                  <input
+                    type="number"
+                    step={0.05}
+                    value={riskPct}
+                    onChange={(e) => setRiskPct(Math.min(1.0, Math.max(0.05, Number(e.target.value))))}
+                    className="border border-border-input bg-canvas px-1.5 py-1 text-fg tabular-nums"
+                  />
+                </label>
+                <label className="flex flex-col gap-0.5 text-fg-muted">
+                  Stop %
+                  <input
+                    type="number"
+                    step={0.1}
+                    value={stopPct}
+                    onChange={(e) => setStopPct(Math.max(0.1, Number(e.target.value)))}
+                    className="border border-border-input bg-canvas px-1.5 py-1 text-fg tabular-nums"
+                  />
+                </label>
+              </div>
+              <div className="mb-3 flex justify-between border border-border-subtle bg-canvas px-2.5 py-2 font-mono text-xs tabular-nums">
+                <span className="text-fg-muted">Max Risk / Suggested Qty</span>
+                <span className="font-semibold text-profit">
+                  {maxRiskAmt.toFixed(0)} · {suggestedQty} units
+                </span>
+              </div>
+              <RiskMeterPanel onApplyRiskPct={(pct) => setRiskPct(pct)} />
+            </div>
+
+            <div className="border border-border-subtle bg-surface p-3 font-mono text-xs">
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg-secondary">
                 Risk Engine Status & Hash-Chained Audit Log
               </div>
-              <pre className="border border-border-subtle bg-surface p-3 text-[11px] text-fg-secondary overflow-auto">
+              <pre className="overflow-auto border border-border-subtle bg-canvas p-3 text-[11px] text-fg-secondary">
                 {riskStatus ? JSON.stringify(riskStatus, null, 2) : "Loading risk status…"}
               </pre>
             </div>
-          )}
-        </main>
-
-        {/* Right Sizing Helper + Embedded Risk Meter (NO buy/sell execution buttons) */}
-        <aside className="flex w-72 shrink-0 flex-col overflow-y-auto border-l border-border-subtle bg-surface p-3">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-fg-secondary">
-              Position Sizing Helper
-            </span>
-            <span className="font-mono text-[10px] text-fg-muted">{activeSymbol}</span>
           </div>
+        )}
 
-          <div className="mb-2 grid grid-cols-2 gap-2 text-[11px]">
-            <label className="flex flex-col gap-1 text-fg-secondary">
-              Capital
-              <input
-                type="number"
-                min={1000}
-                step={1000}
-                value={accountCapital}
-                onChange={(e) => setAccountCapital(Math.max(0, Number(e.target.value)))}
-                className="border border-border-input bg-canvas px-2 py-1 font-mono tabular-nums text-fg"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-fg-secondary">
-              Risk % Budget
-              <input
-                type="number"
-                step={0.05}
-                min={0.05}
-                max={1.0}
-                value={riskPctInput}
-                onChange={(e) => setRiskPctInput(Math.min(1.0, Math.max(0.05, Number(e.target.value))))}
-                className="border border-border-input bg-canvas px-2 py-1 font-mono tabular-nums text-fg"
-              />
-            </label>
+        {view === "JRN" && (
+          <div className="flex-1 overflow-y-auto bg-canvas p-4 font-mono text-xs">
+            <h1 className="mb-3 text-sm font-bold text-fg">Trade Journal & Weekly Setup Attribution</h1>
+            <pre className="overflow-auto border border-border-subtle bg-surface p-3 text-[11px] text-fg-secondary">
+              {journalData ? JSON.stringify(journalData, null, 2) : "Loading journal…"}
+            </pre>
           </div>
+        )}
 
-          <label className="mb-3 flex flex-col gap-1 text-[11px] text-fg-secondary">
-            Planned Stop Distance (%)
-            <input
-              type="number"
-              step={0.1}
-              min={0.1}
-              max={20}
-              value={stopLossPct}
-              onChange={(e) => setStopLossPct(Math.max(0.1, Number(e.target.value)))}
-              className="border border-border-input bg-canvas px-2 py-1 font-mono tabular-nums text-fg"
-            />
-          </label>
-
-          <div className="mb-3 space-y-1 border border-border-subtle bg-canvas p-2 font-mono text-[11px] tabular-nums">
-            <div className="flex justify-between">
-              <span className="text-fg-muted">Max Risk Amount</span>
-              <span className="text-fg">{riskBudgetAmt.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-fg-muted">Stop Distance</span>
-              <span className="text-fg">{estStopDistance.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between border-t border-border-subtle pt-1">
-              <span className="text-fg-secondary">Suggested Qty</span>
-              <span className="font-semibold text-profit">{suggestedUnits} units</span>
-            </div>
-            <div className="pt-1 text-[10px] text-fg-muted">
-              Helper only — execute trades directly in your broker (e.g. Zerodha Kite).
+        {view === "SET" && (
+          <div className="flex-1 overflow-y-auto bg-canvas p-4 font-mono text-xs">
+            <h1 className="mb-3 text-sm font-bold text-fg">Settings & Broker Connections</h1>
+            <div className="grid max-w-3xl gap-3 md:grid-cols-2">
+              {[
+                { name: "Zerodha Kite Connect", desc: "Direct MIT adapter · set KITE_API_KEY + daily 2FA KITE_ACCESS_TOKEN in local env/keychain. Never stored in browser." },
+                { name: "OpenAlgo REST Bridge", desc: "Separate AGPL service for ~35 India brokers · set OPENALGO_BASE_URL + OPENALGO_API_KEY locally." },
+                { name: "Alpaca (US Free IEX)", desc: "Set ALPACA_API_KEY + ALPACA_SECRET_KEY in local Python backend for paper/IEX feeds." },
+                { name: "Local Ollama AI (Advice Only)", desc: "Default OFF ($0/mo). Set BLOCKDESK_AI_ENABLED=true locally. Zero order-placement access." },
+              ].map((item) => (
+                <div key={item.name} className="border border-border-subtle bg-surface p-3">
+                  <div className="mb-1 font-semibold text-fg">{item.name}</div>
+                  <p className="text-[11px] leading-relaxed text-fg-secondary">{item.desc}</p>
+                </div>
+              ))}
             </div>
           </div>
+        )}
 
-          {statusNotice && (
-            <div className="mb-3 border border-warning/40 bg-warning/10 p-2 font-mono text-[10px] text-warning">
-              {statusNotice}
-            </div>
-          )}
-
-          <RiskMeterPanel onApplyRiskPct={(pct) => setRiskPctInput(pct)} />
-        </aside>
+        {/* Persistent Status Footer */}
+        <footer className="flex h-6 shrink-0 items-center justify-between border-t border-border-subtle bg-surface px-3 font-mono text-[10px] text-fg-muted">
+          <span className="truncate">
+            Trading has risk of loss. Helper & research only — no financial advice, no order placement buttons.
+          </span>
+          <span className="shrink-0 tabular-nums">
+            {universe?.totalCount ?? 118} INSTRUMENTS · LIVE GATE: LOCKED
+          </span>
+        </footer>
       </div>
-
-      {/* Bottom Status Bar */}
-      <footer className="flex h-6 shrink-0 items-center justify-between border-t border-border-subtle bg-surface px-3 font-mono text-[10px] text-fg-muted">
-        <span>Trading has risk of loss. This software gives no financial advice. Past results do not show future results.</span>
-        <span className="tabular-nums">LIVE GATE: LOCKED · MODE: PAPER</span>
-      </footer>
     </div>
   );
 }

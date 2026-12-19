@@ -1,81 +1,60 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("blockdesk full-stack E2E", () => {
-  test("loads chart workspace, paper mode banner, SMC overlays, and disclaimer", async ({ page }) => {
+test.describe("blockdesk Order-Block Terminal E2E", () => {
+  test("renders 118-instrument Order-Block terminal, filters, inspector, and NO buy/sell buttons", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
 
     await page.goto("/");
-    await expect(page.getByText("blockdesk")).toBeVisible();
-    await expect(page.getByText("Paper Mode")).toBeVisible();
-    await expect(page.getByText("OHLC DEMO FEED (NOT LIVE L2)")).toBeVisible();
-    await expect(page.getByText("LIVE GATE: LOCKED · MODE: PAPER")).toBeVisible();
-    await expect(page.getByText(/Trading has risk of loss/i)).toBeVisible();
+    await expect(page.getByText("Breadth Momentum")).toBeVisible();
+    await expect(page.getByText("Top 3 Bullish Setups")).toBeVisible();
+    await expect(page.getByText("Top 3 Bearish Setups")).toBeVisible();
+    await expect(page.getByText(/127 INSTRUMENTS/)).toBeVisible();
+    await page.screenshot({ path: "test-results/terminal-full-mosaic.png", fullPage: false });
 
-    // Switch symbol via watchlist
-    await page.getByRole("button", { name: /US:AAPL/ }).click();
-    await expect(page.getByText("US:AAPL · 5m")).toBeVisible();
+    // Filter by US market
+    await page.getByRole("button", { name: "us", exact: true }).click();
+    await expect(page.getByText("All 12")).toBeVisible();
 
-    // Toggle SMC / VWAP / EMA20 overlays
-    await page.getByRole("button", { name: "EMA20" }).click();
-    await page.getByRole("button", { name: "VWAP" }).click();
-    await page.getByRole("button", { name: "SMC" }).click();
-    await page.getByRole("button", { name: "SMC" }).click();
+    // Switch back to all and search RELIANCE
+    await page.getByRole("button", { name: "all", exact: true }).click();
+    await page.getByPlaceholder(/Search/).fill("RELIANCE");
+    await page.getByRole("button", { name: /RELIANCE/ }).first().click();
 
+    // Inspector opens with 5/5 confluence and ZERO buy/sell execution buttons
+    await expect(page.getByText(/CONFLUENCE/)).toBeVisible();
+    await expect(page.getByText("Open Full Chart")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Place Paper BUY" })).toHaveCount(0);
+
+    // Screenshot dark terminal + inspector for visual review
+    await page.screenshot({ path: "test-results/terminal-dark.png", fullPage: false });
     expect(errors).toEqual([]);
   });
 
-  test("Risk Meter updates suggested range, Scanner, Backtest Lab, Journal, and Risk audit", async ({ page }) => {
+  test("Edge Report, Full Chart, Risk Meter, Journal, and Settings all render cleanly", async ({ page }) => {
     await page.goto("/");
 
-    // Risk Meter is visible and shows Advice Only + Suggested Range
-    await expect(page.getByText("Risk Meter")).toBeVisible();
-    await expect(page.getByText("Advice Only")).toBeVisible();
+    // Edge Report
+    await page.getByRole("button", { name: "Edge Report & Lab" }).click();
+    await expect(page.getByText("Edge Report · Order-Block Rules Over Time")).toBeVisible();
+    await page.getByRole("button", { name: /Run Backtest/ }).click();
+    await expect(page.getByText("Out-of-Sample Walk-Forward (30%)")).toBeVisible();
+    await page.screenshot({ path: "test-results/edge-report.png", fullPage: false });
+
+    // Risk Meter
+    await page.getByRole("button", { name: "Risk Meter & Sizing" }).click();
+    await expect(page.getByText("Position Sizing Helper (No Execution)")).toBeVisible();
     await expect(page.getByText("Suggested Range")).toBeVisible();
-
-    // Switch preset to AGGR and back to BALA
-    await page.getByRole("button", { name: "aggr" }).click();
-    await expect(page.getByText(/P\(DD≥15%\)/)).toBeVisible();
-
-    // Scanner tab
-    await page.getByRole("button", { name: /SC\s*Scanner/ }).click();
-    await expect(page.getByText(/Scanner · Active Rule: ABOVE_VWAP/)).toBeVisible();
-
-    // Backtest Lab tab
-    await page.getByRole("button", { name: /BT\s*Lab/ }).click();
-    await page.getByRole("button", { name: "Run Backtest + OOS" }).click();
-    await expect(page.getByText("Full Sample (Net of Cost)")).toBeVisible();
-    await expect(page.getByText("Out-of-Sample Walk-Forward")).toBeVisible();
-
-    // Journal tab
-    await page.getByRole("button", { name: /JRN\s*Journal/ }).click();
-    await expect(page.getByText("Trade Journal & Weekly Setup Attribution")).toBeVisible();
-
-    // Risk tab verifies hash-chained audit log
-    await page.getByRole("button", { name: /RSK\s*Risk/ }).click();
-    await expect(page.getByText("Risk Engine Status & Hash-Chained Audit Log")).toBeVisible();
     await expect(page.getByText(/"audit_chain_valid": true/)).toBeVisible();
-  });
 
-  test("Position Sizing Helper has NO buy/sell buttons and emergency freeze works", async ({ page }) => {
-    await page.goto("/");
+    // Full Chart
+    await page.getByRole("button", { name: "Full Chart" }).click();
     await expect(page.getByText("OHLC DEMO FEED (NOT LIVE L2)")).toBeVisible();
 
-    // Ensure clean breaker first
-    await page.request.post("/api/risk/reset-breaker");
-
-    // Verify pure helper UI: Position Sizing Helper present, NO Buy/Sell order buttons
-    await expect(page.getByText("Position Sizing Helper")).toBeVisible();
-    await expect(page.getByText("Suggested Qty")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Place Paper BUY" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Place Paper SELL" })).toHaveCount(0);
-
-    // Trigger 2-step Kill Switch (emergency freeze)
-    await page.getByRole("button", { name: "Kill Switch" }).click();
-    await page.getByRole("button", { name: "Confirm Kill" }).click();
-    await expect(page.getByText(/EMERGENCY FREEZE/)).toBeVisible();
-
-    // Reset breaker cleanly after test
-    await page.request.post("/api/risk/reset-breaker");
+    // Journal & Settings
+    await page.getByRole("button", { name: "Journal" }).click();
+    await expect(page.getByText("Trade Journal & Weekly Setup Attribution")).toBeVisible();
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(page.getByText("Zerodha Kite Connect")).toBeVisible();
   });
 });

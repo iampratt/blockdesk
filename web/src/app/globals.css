@@ -1,27 +1,43 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #0b0e13;
-  --bg-surface: #11161f;
-  --bg-elevated: #171d28;
-  --bg-muted: #1d2432;
-  --fg-primary: #eef2f7;
-  --fg-secondary: #9aa7b8;
-  --fg-muted: #6f7c8e;
-  --border-subtle: rgba(255, 255, 255, 0.085);
-  --border-input: rgba(255, 255, 255, 0.22);
+  --bg-canvas: #070b0f;
+  --bg-surface: #0c1218;
+  --bg-elevated: #121a22;
+  --bg-muted: #18222c;
+  --fg-primary: #ecf2f8;
+  --fg-secondary: #98a9ba;
+  --fg-muted: #657687;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-input: rgba(255, 255, 255, 0.18);
 
-  /* Semantic trading colors — strictly separated roles (OpenAlgo design standard) */
-  --profit: #2fd08a;
-  --loss: #f06464;
-  --buy: #4aa3ff;
+  /* Semantic Order-Block / Trading Tokens (OpenAlgo standard) */
+  --profit: #28d99a;
+  --loss: #ef5b67;
+  --buy: #38bdf8;
   --sell: #f59e42;
   --warning: #eab308;
   --destructive: #ef4444;
-  --accent-primary: #e8edf4;
-  --accent-primary-fg: #0b0e13;
-  --chart-ema: #7aa2f7;
-  --chart-vwap: #e0af68;
+  --chart-ema: #60a5fa;
+  --chart-vwap: #eab308;
+}
+
+:root[data-theme="light"] {
+  --bg-canvas: #f4f6f8;
+  --bg-surface: #ffffff;
+  --bg-elevated: #edf1f5;
+  --bg-muted: #e2e8f0;
+  --fg-primary: #0f172a;
+  --fg-secondary: #334155;
+  --fg-muted: #64748b;
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --border-input: rgba(15, 23, 42, 0.24);
+  --profit: #0f9f68;
+  --loss: #dc2626;
+  --buy: #0284c7;
+  --sell: #d97706;
+  --warning: #b45309;
+  --destructive: #dc2626;
 }
 
 @theme inline {
@@ -54,7 +70,6 @@ body {
   padding: 0;
   background-color: var(--bg-canvas);
   color: var(--fg-primary);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
 }
 
@@ -62,24 +77,35 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Precision hairline range slider for Risk Meter */
 input[type="range"].risk-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 5px;
   background: var(--bg-muted);
   border-radius: 999px;
-  border: 1px solid var(--border-subtle);
   outline: none;
 }
 
 input[type="range"].risk-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   border-radius: 999px;
   background: var(--fg-primary);
   border: 2px solid var(--bg-canvas);
   cursor: pointer;
+}
+
+/* Subtle dense scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-input);
+  border-radius: 999px;
 }
