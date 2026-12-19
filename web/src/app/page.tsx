@@ -8,9 +8,12 @@ import {
   BookOpen,
   CandlestickChart,
   ExternalLink,
+  Landmark,
+  Layers,
   LayoutGrid,
   Moon,
   Newspaper,
+  PiggyBank,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -23,6 +26,9 @@ import { ChartWorkspace } from "@/components/ChartWorkspace";
 import { EdgeReportView } from "@/components/EdgeReportView";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { JournalView } from "@/components/JournalView";
+import { MarketsHubView } from "@/components/MarketsHubView";
+import { MutualFundsView } from "@/components/MutualFundsView";
+import { OptionsChainView } from "@/components/OptionsChainView";
 import { PaperTradeTicket } from "@/components/PaperTradeTicket";
 import { PortfolioAllocatorPanel } from "@/components/PortfolioAllocatorPanel";
 import { RiskMeterPanel } from "@/components/RiskMeterPanel";
@@ -51,23 +57,27 @@ import type { SortMode, TradingMode, UniversePayload } from "@/lib/universe";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 
-type ViewKey = "TERM" | "PICKS" | "STRAT" | "CH" | "EDGE" | "RSK" | "JRN" | "SET";
+type ViewKey = "TERM" | "PICKS" | "STRAT" | "CH" | "OPT" | "MF" | "HUB" | "EDGE" | "RSK" | "JRN" | "SET";
 type TimeframeKey = "5m" | "15m" | "1h" | "1d";
 
 const NAV_ITEMS: Array<{
   key: ViewKey;
   label: string;
   shortLabel: string;
+  group: "Desk" | "Broker Hub" | "Risk & Log";
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { key: "TERM", label: "Order Block Terminal", shortLabel: "Terminal", icon: LayoutGrid },
-  { key: "PICKS", label: "Best Setups Right Now", shortLabel: "Best Setups", icon: Sparkles },
-  { key: "STRAT", label: `Strategy Vault (${TOTAL_STRATEGY_COUNT})`, shortLabel: `Vault · ${TOTAL_STRATEGY_COUNT}`, icon: BookMarked },
-  { key: "CH", label: "Full Chart & News", shortLabel: "Chart", icon: CandlestickChart },
-  { key: "EDGE", label: "Edge Report & Lab", shortLabel: "Edge Lab", icon: BarChart3 },
-  { key: "RSK", label: "Risk Meter & Sizing", shortLabel: "Risk & Size", icon: ShieldCheck },
-  { key: "JRN", label: "Journal", shortLabel: "Journal", icon: BookOpen },
-  { key: "SET", label: "Settings", shortLabel: "Settings", icon: Settings },
+  { key: "TERM", label: "Order Block Terminal", shortLabel: "Terminal", group: "Desk", icon: LayoutGrid },
+  { key: "PICKS", label: "Best Setups Right Now", shortLabel: "Best Setups", group: "Desk", icon: Sparkles },
+  { key: "CH", label: "Full Chart & News", shortLabel: "Chart", group: "Desk", icon: CandlestickChart },
+  { key: "STRAT", label: `Strategy Vault (${TOTAL_STRATEGY_COUNT})`, shortLabel: `Vault · ${TOTAL_STRATEGY_COUNT}`, group: "Desk", icon: BookMarked },
+  { key: "OPT", label: "Options Chain & Greeks", shortLabel: "Options Chain", group: "Broker Hub", icon: Layers },
+  { key: "MF", label: "Mutual Funds & SIP", shortLabel: "Mutual Funds", group: "Broker Hub", icon: PiggyBank },
+  { key: "HUB", label: "IPOs, Bonds & MCX/FX", shortLabel: "IPOs & Bonds", group: "Broker Hub", icon: Landmark },
+  { key: "EDGE", label: "Edge Report & Lab", shortLabel: "Edge Lab", group: "Risk & Log", icon: BarChart3 },
+  { key: "RSK", label: "Risk Meter & Sizing", shortLabel: "Risk & Size", group: "Risk & Log", icon: ShieldCheck },
+  { key: "JRN", label: "Journal", shortLabel: "Journal", group: "Risk & Log", icon: BookOpen },
+  { key: "SET", label: "Settings", shortLabel: "Settings", group: "Risk & Log", icon: Settings },
 ];
 
 const MODE_TABS: Array<{ key: TradingMode; label: string }> = [
@@ -242,6 +252,9 @@ export default function BlockdeskApp() {
       p: "PICKS",
       s: "STRAT",
       c: "CH",
+      o: "OPT",
+      m: "MF",
+      b: "HUB",
       e: "EDGE",
       r: "RSK",
       j: "JRN",
@@ -402,30 +415,37 @@ export default function BlockdeskApp() {
             </div>
           </button>
 
-          {NAV_ITEMS.map(({ key, label, shortLabel, icon: Icon }) => {
-            const active = view === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setView(key)}
-                title={label}
-                aria-label={label}
-                aria-current={active ? "page" : undefined}
-                className={`group relative flex h-9 items-center justify-center gap-2.5 rounded-lg px-2.5 text-[12.5px] font-medium transition-all xl:justify-start ${
-                  active
-                    ? "bg-elevated text-fg shadow-sm"
-                    : "text-fg-muted hover:bg-elevated/60 hover:text-fg-secondary"
-                }`}
-              >
-                {active && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-profit" />
-                )}
-                <Icon className={`h-4 w-4 shrink-0 ${active ? "text-profit" : "group-hover:text-fg"}`} />
-                <span className="hidden truncate xl:inline">{shortLabel}</span>
-              </button>
-            );
-          })}
+          {(["Desk", "Broker Hub", "Risk & Log"] as const).map((groupName) => (
+            <div key={groupName} className="flex flex-col gap-0.5 pt-1 first:pt-0">
+              <div className="hidden px-2.5 pb-1 pt-1.5 text-[9.5px] font-semibold uppercase tracking-wider text-fg-muted/80 xl:block">
+                {groupName}
+              </div>
+              {NAV_ITEMS.filter((n) => n.group === groupName).map(({ key, label, shortLabel, icon: Icon }) => {
+                const active = view === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setView(key)}
+                    title={label}
+                    aria-label={label}
+                    aria-current={active ? "page" : undefined}
+                    className={`group relative flex h-8 items-center justify-center gap-2.5 rounded-lg px-2.5 text-[12px] font-medium transition-all xl:justify-start ${
+                      active
+                        ? "bg-elevated text-fg shadow-sm"
+                        : "text-fg-muted hover:bg-elevated/60 hover:text-fg-secondary"
+                    }`}
+                  >
+                    {active && (
+                      <span className="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-full bg-profit" />
+                    )}
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-profit" : "group-hover:text-fg"}`} />
+                    <span className="hidden truncate xl:inline">{shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
 
         <div className="flex flex-col items-center gap-2 border-t border-border-subtle pt-3 xl:items-stretch">
@@ -798,6 +818,12 @@ export default function BlockdeskApp() {
               </aside>
             </div>
           )}
+
+          {view === "OPT" && <OptionsChainView />}
+
+          {view === "MF" && <MutualFundsView />}
+
+          {view === "HUB" && <MarketsHubView />}
 
           {view === "EDGE" && <EdgeReportView activeSymbol={activeSymbol} apiBase={API} />}
 

@@ -94,6 +94,9 @@ export interface UiPrefs {
   showVwap?: boolean;
   showSmc?: boolean;
   chartRailTab?: "strategies" | "news";
+  sipMonthly?: number;
+  sipYears?: number;
+  sipRate?: number;
 }
 
 export function loadPrefs(): Partial<UiPrefs> {

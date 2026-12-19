@@ -34,6 +34,9 @@
 - **`PICKS` (Best Setups Now):** Multi-mode (`Intraday`, `Interday`, `Long-Term`, `ETFs`, `Options`, `Crypto`), live session clock (`IST/ET/UTC`), detected regime, CSV export, ranked setups with Entry/Stop/Target/`R:R`.
 - **`STRAT` (Strategy Vault — 122 Strategies):** TradingView/ICT/Quant library with popularity/repaint-safe/starred filters, CSV export, hover previews, and `rounded-2xl` Playbook modal (`IBM Plex Sans` prose + "What To Do When…" decision matrix).
 - **`CH` (Full Chart & Strategy Advisor):** `lightweight-charts` with OHLC HUD, Best-Match-per-Mode strip, tabbed **`Strategies (122)`** / **`Headlines`** rail (`w-80`), **Bar Replay** (`0.5×–4×`, `Space/←/→/R/F`), and active SMC zones strip.
+- **`OPT` (Options Chain & Greeks):** Interactive CE/PE option chain, ATM highlight, IV/OI/Greeks, PCR, Max Pain & payoff preview (Black-Scholes indicative).
+- **`MF` (Mutual Funds & SIP):** Direct-Growth fund screener across 9 categories (Zerodha Coin / Groww style) with CAGR, expense ratio, holdings, comparison & interactive SIP/Lumpsum calculator.
+- **`HUB` (IPOs, Bonds, SGBs & MCX/FX):** Mainboard/SME IPO tracker, RBI T-Bills, G-Secs, Sovereign Gold Bonds, AAA NCDs, MCX Commodities & Currency futures.
 - **`EDGE` (Edge Report & Lab):** Real rolling forward win-rate rule trends + 18-strategy backtest runner with timeframe & fee presets, IS→OOS Sharpe drift, and truncation-invariance lookahead check.
 - **`RSK` (Risk & Portfolio):** Position Sizing Helper (with quick capital presets) + Bayesian-Kelly Risk Meter (`Conservative/Balanced/Aggressive`) + Risk-Parity Allocator (CSV/JSON) + Stress Test (`-10%/-20%`) & Audit Hash-Chain card.
 - **`JRN` (Journal):** KPI summary strip, strategy `datalist`, side/text filters, auto R-multiple/PnL, CSV/JSON export & import, and SQLite sync.
