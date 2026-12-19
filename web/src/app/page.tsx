@@ -23,8 +23,11 @@ import {
 import { BestPicksView } from "@/components/BestPicksView";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
 import { EdgeReportView } from "@/components/EdgeReportView";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { JournalView } from "@/components/JournalView";
 import { PortfolioAllocatorPanel } from "@/components/PortfolioAllocatorPanel";
 import { RiskMeterPanel } from "@/components/RiskMeterPanel";
+import { SettingsDoctorView } from "@/components/SettingsDoctorView";
 import { StrategyVaultView } from "@/components/StrategyVaultView";
 import { TerminalView } from "@/components/TerminalView";
 import { WatchlistAlertsPanel } from "@/components/WatchlistAlertsPanel";
@@ -97,10 +100,6 @@ export default function BlockdeskApp() {
   const [riskPct, setRiskPct] = useState(0.75);
   const [stopPct, setStopPct] = useState(1.0);
   const [riskStatus, setRiskStatus] = useState<Record<string, unknown> | null>(null);
-  const [journalData, setJournalData] = useState<{
-    entries: Array<Record<string, unknown>>;
-    attribution: Array<Record<string, unknown>>;
-  } | null>(null);
   const [killConfirm, setKillConfirm] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [clockUtc, setClockUtc] = useState("");
@@ -267,8 +266,6 @@ export default function BlockdeskApp() {
   useEffect(() => {
     if (view === "RSK") {
       fetch(`${API}/api/risk/status`).then((r) => r.json()).then(setRiskStatus).catch(() => {});
-    } else if (view === "JRN") {
-      fetch(`${API}/api/journal`).then((r) => r.json()).then(setJournalData).catch(() => {});
     }
   }, [view]);
 
@@ -604,6 +601,7 @@ export default function BlockdeskApp() {
 
         {/* Active View Content */}
         <main className="flex min-h-0 flex-1 overflow-hidden">
+          <ErrorBoundary>
           {view === "TERM" && (
             <TerminalView
               data={universe}
@@ -850,61 +848,16 @@ export default function BlockdeskApp() {
             </div>
           )}
 
-          {view === "JRN" && (
-            <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4 font-mono text-xs">
-              <h2 className="text-sm font-bold text-fg">Trade Journal & Profit Attribution</h2>
-              <div className="border border-border-subtle bg-surface p-3">
-                <div className="mb-2 text-[10px] uppercase tracking-wider text-fg-muted">Setup Attribution</div>
-                <table className="w-full text-left text-[11px] tabular-nums">
-                  <thead className="border-b border-border-subtle text-fg-muted">
-                    <tr>
-                      <th className="py-1">Setup</th>
-                      <th className="py-1">Trades</th>
-                      <th className="py-1">Win Rate</th>
-                      <th className="py-1">Expectancy (R)</th>
-                      <th className="py-1 text-right">Net PnL</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(journalData?.attribution ?? []).map((row, idx) => (
-                      <tr key={idx} className="border-b border-border-subtle/50">
-                        <td className="py-1.5 text-fg">{String(row.setup_tag ?? "—")}</td>
-                        <td className="py-1.5 text-fg-secondary">{String(row.trades ?? 0)}</td>
-                        <td className="py-1.5 text-fg-secondary">{Number(row.win_rate_pct ?? 0).toFixed(1)}%</td>
-                        <td className="py-1.5 text-fg-secondary">{Number(row.expectancy_r ?? 0).toFixed(2)}R</td>
-                        <td className="py-1.5 text-right text-profit">{Number(row.net_pnl ?? 0).toFixed(2)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {(journalData?.attribution ?? []).length === 0 && (
-                  <div className="py-4 text-center text-fg-muted">No recorded trades yet. Run a paper session via CLI (`bd paper start`).</div>
-                )}
-              </div>
-            </div>
-          )}
+          {view === "JRN" && <JournalView apiBase={API} activeSymbol={activeSymbol} />}
 
           {view === "SET" && (
-            <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4 font-mono text-xs">
-              <h2 className="text-sm font-bold text-fg">Settings & Safety Status</h2>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <div className="border border-border-subtle bg-surface p-3">
-                  <div className="mb-1 text-[10px] uppercase tracking-wider text-fg-muted">Data & Backend Mode</div>
-                  <div className="text-fg">
-                    Source: <span className={universe?.source === "LIVE" ? "text-profit" : "text-warning"}>{universe?.source ?? "LOADING"}</span>
-                  </div>
-                  <div className="mt-1 text-[10px] text-fg-muted">{universe?.sourceNote}</div>
-                </div>
-                <div className="border border-border-subtle bg-surface p-3">
-                  <div className="mb-1 text-[10px] uppercase tracking-wider text-fg-muted">Live Safety Gate</div>
-                  <div className="text-warning">LOCKED · Research & manual review only</div>
-                  <div className="mt-1 text-[10px] text-fg-muted">
-                    Orders execute only after Gate G approval + LIVE_ENABLED=true + signed config + interactive CLI confirmation.
-                  </div>
-                </div>
-              </div>
-            </div>
+            <SettingsDoctorView
+              apiBase={API}
+              source={universe?.source}
+              sourceNote={universe?.sourceNote}
+            />
           )}
+          </ErrorBoundary>
         </main>
 
         {/* Bottom Honest Disclaimer Strip — zero mobile overflow */}
