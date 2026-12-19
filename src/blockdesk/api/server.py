@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from blockdesk.ai.advisor import advise_on_risk_digest
 from blockdesk.backtest.engine import run_backtest, walk_forward_split
 from blockdesk.brokers.paper import PaperBroker
 from blockdesk.core.models import Bar, Market, OrderRequest, OrderSide, OrderType
@@ -285,6 +286,16 @@ def journal_list() -> dict[str, Any]:
 def journal_add(entry: JournalEntry) -> dict[str, Any]:
     row_id = _journal.record(entry)
     return {"id": row_id}
+
+
+class AiAdviseReq(BaseModel):
+    prompt: str = ""
+    digest: dict[str, Any] = {}
+
+
+@app.post("/api/ai/advise")
+def ai_advise(req: AiAdviseReq) -> dict[str, Any]:
+    return advise_on_risk_digest(digest=req.digest or {"mode": "paper"}, prompt=req.prompt).model_dump()
 
 
 @app.post("/api/kill")
