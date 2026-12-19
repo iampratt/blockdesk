@@ -107,5 +107,9 @@ test.describe("blockdesk regression suite (Loops 1-5 + hardening)", () => {
     await expect(page.getByText("Post-Tax AAA Yield Estimator")).toBeVisible();
     await page.getByRole("button", { name: "Commodities & FX" }).click();
     await expect(page.getByText("GOLDM")).toBeVisible();
+
+    await page.getByRole("button", { name: "Mutual Funds & SIP" }).click();
+    await expect(page.getByText("Step-Up SIP")).toBeVisible();
+    await expect(page.getByText("Direct plan saves")).toBeVisible();
   });
 });

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Calculator, Check, Download, PiggyBank, Scale, Search, Sparkles, X } from "lucide-react";
 import { MUTUAL_FUNDS, type MfCategory, type MutualFundItem } from "@/lib/brokerData";
+import { loadPrefs, savePrefs } from "@/lib/persistence";
 
 const CATEGORIES: MfCategory[] = [
   "All",
@@ -77,12 +78,29 @@ export function MutualFundsView() {
   const [inflationAdj, setInflationAdj] = useState(false);
 
   useEffect(() => {
+    const p = loadPrefs();
+    if (typeof p.sipMonthly === "number" && p.sipMonthly >= 500) setMonthly(p.sipMonthly);
+    if (typeof p.sipYears === "number" && p.sipYears >= 1) setYears(p.sipYears);
+    if (typeof p.sipRate === "number" && p.sipRate >= 6) setRatePct(p.sipRate);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setDetail(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  useEffect(() => {
+    const p = loadPrefs();
+    savePrefs({
+      theme: p.theme ?? "dark",
+      market: p.market ?? "all",
+      mode: p.mode ?? "all",
+      ...p,
+      sipMonthly: monthly,
+      sipYears: years,
+      sipRate: ratePct,
+    });
+  }, [monthly, years, ratePct]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -273,7 +291,7 @@ export function MutualFundsView() {
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap gap-1.5">
           {CATEGORIES.map((c) => (
-            <button key={c} type="button" onClick={() => setCat(c)} className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${cat === c ? "border-profit/50 bg-profit/15 text-profit" : "border-border-subtle bg-surface text-fg-muted hover:text-fg"}`}>
+            <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${cat === c ? "border-profit/50 bg-profit/15 text-profit" : "border-border-subtle bg-surface text-fg-muted hover:text-fg"}`}>
               {c}
             </button>
           ))}
@@ -319,6 +337,14 @@ export function MutualFundsView() {
       )}
 
       {/* Fund Cards Grid */}
+      {filtered.length === 0 ? (
+        <div className="ob-card p-8 text-center text-xs text-fg-muted">
+          No mutual funds match your filters.{" "}
+          <button type="button" onClick={() => { setCat("All"); setQuery(""); setRiskFilter("ALL"); }} className="font-semibold text-buy underline">
+            Reset Filters
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {filtered.map((f) => {
           const isCmp = compareIds.includes(f.id);
@@ -344,7 +370,7 @@ export function MutualFundsView() {
               </button>
               <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-2.5 text-[11px] text-fg-muted">
                 <span>ER <strong className="font-mono text-fg">{f.expenseRatio}%</strong> · Min <strong className="font-mono text-fg">₹{f.minSip}</strong></span>
-                <button type="button" onClick={() => toggleCompare(f.id)} className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${isCmp ? "border-buy/50 bg-buy/15 text-buy" : "border-border-subtle bg-canvas text-fg-secondary hover:text-fg"}`}>
+                <button type="button" aria-label={isCmp ? `Remove ${f.name} from comparison` : `Add ${f.name} to comparison`} onClick={() => toggleCompare(f.id)} className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${isCmp ? "border-buy/50 bg-buy/15 text-buy" : "border-border-subtle bg-canvas text-fg-secondary hover:text-fg"}`}>
                   {isCmp ? <Check className="h-3 w-3" /> : <Scale className="h-3 w-3" />}
                   {isCmp ? "Added" : "Compare"}
                 </button>
@@ -353,6 +379,7 @@ export function MutualFundsView() {
           );
         })}
       </div>
+      )}
 
       <p className="text-center text-[10.5px] text-fg-muted">
         Mutual fund investments are subject to market risks. Snapshot data is indicative for research only — verify live NAV, exit load, and scheme documents via AMFI / your broker before investing.

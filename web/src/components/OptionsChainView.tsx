@@ -281,7 +281,17 @@ export function OptionsChainView() {
       {/* Stress Sliders + OI Balance */}
       <div className="ob-card grid grid-cols-1 gap-4 p-4 md:grid-cols-3">
         <div>
-          <div className="mb-1 flex justify-between text-[11px]"><span className="text-fg-secondary">Spot Shock</span><span className="font-mono font-bold text-fg">{spotShiftPct >= 0 ? "+" : ""}{spotShiftPct.toFixed(1)}%</span></div>
+          <div className="mb-1 flex justify-between text-[11px]">
+            <span className="text-fg-secondary">Spot Shock</span>
+            <div className="flex items-center gap-2">
+              <span className="font-mono font-bold text-fg">{spotShiftPct >= 0 ? "+" : ""}{spotShiftPct.toFixed(1)}%</span>
+              {(spotShiftPct !== 0 || ivShift !== 0) && (
+                <button type="button" onClick={() => { setSpotShiftPct(0); setIvShift(0); }} className="text-[10px] font-semibold text-buy hover:underline">
+                  Reset Shocks
+                </button>
+              )}
+            </div>
+          </div>
           <input type="range" aria-label="Spot shock percentage" min={-5} max={5} step={0.5} value={spotShiftPct} onChange={(e) => setSpotShiftPct(Number(e.target.value))} className="risk-slider w-full" />
         </div>
         <div>
@@ -312,6 +322,15 @@ export function OptionsChainView() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
           <svg viewBox="0 0 320 110" className="h-36 w-full rounded-xl border border-border-subtle bg-canvas p-1">
             <line x1={8} y1={zeroY} x2={312} y2={zeroY} stroke="rgba(148,163,184,0.3)" strokeDasharray="3 3" strokeWidth="0.8" />
+            <line
+              x1={8 + ((spot - payoff.lo) / Math.max(1e-6, payoff.hi - payoff.lo)) * 304}
+              y1={8}
+              x2={8 + ((spot - payoff.lo) / Math.max(1e-6, payoff.hi - payoff.lo)) * 304}
+              y2={102}
+              stroke="var(--buy)"
+              strokeDasharray="2 2"
+              strokeWidth="0.9"
+            />
             <polyline
               points={payoff.points.map((pt, i) => `${(8 + (i / (payoff.points.length - 1)) * 304).toFixed(1)},${toY(pt.pnl).toFixed(1)}`).join(" ")}
               fill="none"

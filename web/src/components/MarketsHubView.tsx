@@ -103,6 +103,7 @@ export function MarketsHubView() {
             <button
               key={k}
               type="button"
+              aria-pressed={tab === k}
               onClick={() => setTab(k)}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
                 tab === k ? "bg-elevated text-profit shadow-sm" : "text-fg-muted hover:text-fg"
@@ -261,6 +262,7 @@ export function MarketsHubView() {
                 <tr>
                   <th className="py-2 pr-3 font-sans">Instrument</th>
                   <th className="py-2 pr-3">Type</th>
+                  <th className="py-2 pr-3 text-right">Coupon</th>
                   <th className="py-2 pr-3 text-right">YTM</th>
                   <th className="py-2 pr-3">Maturity</th>
                   <th className="py-2 pr-3">Rating</th>
@@ -273,6 +275,7 @@ export function MarketsHubView() {
                   <tr key={b.name} className="border-b border-border-subtle/50 hover:bg-elevated/40">
                     <td className="py-2.5 pr-3 font-sans font-semibold text-fg">{b.name}</td>
                     <td className="py-2.5 pr-3 text-buy">{b.type}</td>
+                    <td className="py-2.5 pr-3 text-right text-fg-secondary">{b.couponPct > 0 ? `${b.couponPct.toFixed(2)}%` : "—"}</td>
                     <td className="py-2.5 pr-3 text-right font-bold text-profit">{b.ytmPct.toFixed(2)}%</td>
                     <td className="py-2.5 pr-3 text-fg-secondary">{b.maturity}</td>
                     <td className="py-2.5 pr-3 text-fg-secondary">{b.rating}</td>

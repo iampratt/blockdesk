@@ -1,6 +1,6 @@
 # `blockdesk`
 
-Multi-market, event-driven trading suite for **India (NSE/BSE)**, **US stocks/options**, and **crypto** — uniting a scriptable CLI (`bd`) and a dark, dense, chart-first web terminal on one shared Python core and risk engine.
+Multi-market, event-driven trading suite for **India (NSE/BSE)**, **US stocks/options**, **ETFs**, **Crypto**, **Mutual Funds (Coin/Groww-style Direct-Growth + Step-Up SIP calc)**, **F&O Option Chain (Black-Scholes Greeks + Payoff Lab)**, and **IPOs / Bonds / SGBs / MCX Commodities / Currency FX** — uniting a scriptable CLI (`bd`) and a refined, chart-first web workstation with **217+ tracked instruments** and **122 Strategy Playbooks**.
 
 > **Disclaimer:** Trading has risk of loss. This software gives no financial advice. Past results do not show future results. Live trading is **OFF by default** and hard-gated behind Gate G.
 

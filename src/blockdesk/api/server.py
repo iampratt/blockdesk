@@ -301,6 +301,19 @@ def symbols() -> list[dict[str, str]]:
     return [{"symbol": s, "market": m.value} for s, (m, _, _) in DEFAULT_SYMBOLS.items()]
 
 
+@app.get("/api/catalog/summary")
+def catalog_summary() -> dict[str, Any]:
+    by_market: dict[str, int] = {}
+    for _, (m, _, _) in DEFAULT_SYMBOLS.items():
+        by_market[m.value] = by_market.get(m.value, 0) + 1
+    return {
+        "api_symbols_count": len(DEFAULT_SYMBOLS),
+        "api_symbols_by_market": by_market,
+        "executable_strategies_count": len(STRATEGY_REGISTRY),
+        "broker_sections": ["equities", "etfs", "crypto", "options_chain", "mutual_funds", "ipos", "bonds_sgb", "commodities_fx"],
+    }
+
+
 @app.post("/api/risk/meter")
 def risk_meter(inp: RiskMeterInput) -> dict[str, Any]:
     return recommend_risk_pct(inp).model_dump()

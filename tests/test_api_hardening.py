@@ -326,3 +326,12 @@ def test_security_headers_and_portfolio_summary() -> None:
     assert res.headers.get("Referrer-Policy") == "no-referrer"
     body = res.json()
     assert "balances" in body and "stress" in body and "audit_chain_valid" in body
+
+
+def test_catalog_summary_endpoint() -> None:
+    res = client.get("/api/catalog/summary")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["api_symbols_count"] >= 20
+    assert "mutual_funds" in body["broker_sections"]
+    assert "options_chain" in body["broker_sections"]

@@ -742,6 +742,13 @@ export default function BlockdeskApp() {
                     >
                       SMC Zones
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setView("OPT")}
+                      className="rounded-md border border-border-subtle bg-canvas px-2.5 py-1 font-mono text-[11px] font-medium text-fg-secondary transition-colors hover:border-buy/50 hover:text-buy"
+                    >
+                      Chain
+                    </button>
                   </div>
                 </div>
                 <ChartBestStrategyStrip chart={chart} onSelect={(item) => setChartModalItem(item)} />
@@ -964,7 +971,7 @@ export default function BlockdeskApp() {
             </button>
             <span>
               {alerts.filter((a) => a.triggered).length > 0 ? `${alerts.filter((a) => a.triggered).length} HIT · ` : ""}
-              {universe?.liveCount ?? 0}/{universe?.totalCount ?? 0} LIVE
+              {universe?.liveCount ?? 0}/{universe?.totalCount ?? 0} LIVE · {TOTAL_STRATEGY_COUNT} Strats · 24 MFs
             </span>
           </div>
         </footer>
