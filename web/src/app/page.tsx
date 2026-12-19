@@ -174,7 +174,7 @@ export default function BlockdeskApp() {
         </div>
 
         <div className="flex flex-col items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-warning" title="Sample / Demo feed active" />
+          <span className="animate-live-dot h-2 w-2 rounded-full bg-profit" title="Live market data feed active" />
           <button
             type="button"
             onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}

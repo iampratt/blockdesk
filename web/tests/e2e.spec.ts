@@ -6,7 +6,7 @@ test.describe("blockdesk Order-Block Terminal E2E", () => {
     page.on("pageerror", (e) => errors.push(e.message));
 
     await page.goto("/");
-    await expect(page.getByText("Breadth Momentum")).toBeVisible();
+    await expect(page.getByText("Breadth Flow Fan")).toBeVisible();
     await expect(page.getByText("Top 3 Bullish Setups")).toBeVisible();
     await expect(page.getByText("Top 3 Bearish Setups")).toBeVisible();
     await expect(page.getByText(/127 INSTRUMENTS/)).toBeVisible();
