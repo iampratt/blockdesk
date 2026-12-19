@@ -85,23 +85,33 @@ export function PaperTradeTicket({
 
   return (
     <div
-      role="dialog"
-      aria-label="Dry-Run Paper Trade Ticket"
-      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[380px] flex-col border-l border-border-input bg-surface font-mono shadow-2xl"
+      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[2px]"
+      onClick={onClose}
     >
-      <div className="flex items-center justify-between border-b border-border-subtle px-3 py-2.5">
-        <div className="flex items-center gap-2 text-xs font-bold text-fg">
-          <Ticket className="h-4 w-4 text-buy" />
-          <span>Paper Ticket · Dry-Run Only</span>
+      <div
+        role="dialog"
+        aria-label="Dry-Run Paper Trade Ticket"
+        onClick={(e) => e.stopPropagation()}
+        className="animate-inspector-in flex h-full w-full max-w-[400px] flex-col border-l border-border-input bg-surface shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-border-subtle bg-canvas/85 px-4 py-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-fg">
+            <Ticket className="h-4 w-4 text-buy" />
+            <span>Paper Ticket · Dry Run</span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Paper Trade Ticket"
+            className="rounded-lg border border-border-subtle p-1 text-fg-muted transition-colors hover:bg-elevated hover:text-fg"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close Paper Trade Ticket" className="text-fg-muted hover:text-fg">
-          <X className="h-4 w-4" />
-        </button>
-      </div>
 
-      <div className="border-b border-warning/30 bg-warning/10 px-3 py-1.5 text-[9.5px] font-semibold text-warning">
-        SIMULATION ONLY — No live or paper order is placed from this ticket.
-      </div>
+        <div className="border-b border-warning/30 bg-warning/10 px-4 py-2 text-[11px] font-semibold text-warning">
+          SIMULATION ONLY — No live or paper order is placed from this ticket.
+        </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto p-3 text-xs tabular-nums">
         <div className="flex items-center justify-between border border-border-subtle bg-canvas px-2.5 py-2">
@@ -229,12 +239,13 @@ export function PaperTradeTicket({
             </div>
             <div className="mt-0.5 text-fg-secondary">{serverResult.reason}</div>
             {serverResult.bar_age_seconds != null && (
-              <div className="mt-1 text-[9.5px] text-fg-muted">
+              <div className="mt-1 text-[10px] text-fg-muted">
                 Bar age: {serverResult.bar_age_seconds}s · Tier: {serverResult.data_source_tier ?? "unknown"}
               </div>
             )}
           </div>
         )}
+      </div>
       </div>
     </div>
   );

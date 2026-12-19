@@ -96,8 +96,8 @@ export function JournalView({ apiBase, activeSymbol }: { apiBase: string; active
   const avgR = entries.length > 0 ? entries.reduce((a, b) => a + b.rMultiple, 0) / entries.length : 0;
 
   return (
-    <div className="ob-stage-bg flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4 font-mono text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-border-subtle bg-surface p-3">
+    <div className="ob-stage-bg flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4 text-xs sm:p-5">
+      <div className="ob-card flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <h2 className="text-sm font-bold text-fg">Trade Journal & Profit Attribution</h2>
           <p className="mt-0.5 text-[10px] text-fg-muted">

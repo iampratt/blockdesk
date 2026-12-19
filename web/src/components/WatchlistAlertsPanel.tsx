@@ -86,15 +86,20 @@ export function WatchlistAlertsPanel({
 
   return (
     <div
-      role="dialog"
-      aria-label="Watchlist and Price Alerts"
-      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[390px] flex-col border-l border-border-input bg-surface shadow-2xl font-mono"
+      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[2px]"
+      onClick={onClose}
     >
-      <div className="flex items-center justify-between border-b border-border-subtle px-3 py-2.5">
-        <div className="flex items-center gap-2 text-xs font-bold text-fg">
-          <Star className="h-3.5 w-3.5 fill-warning text-warning" />
-          <span>Watchlist & Alerts</span>
-        </div>
+      <div
+        role="dialog"
+        aria-label="Watchlist and Price Alerts"
+        onClick={(e) => e.stopPropagation()}
+        className="animate-inspector-in flex h-full w-full max-w-[400px] flex-col border-l border-border-input bg-surface shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-border-subtle bg-canvas/85 px-4 py-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-fg">
+            <Star className="h-4 w-4 fill-warning text-warning" />
+            <span>Watchlist &amp; Alerts</span>
+          </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -306,6 +311,7 @@ export function WatchlistAlertsPanel({
             </div>
           )}
         </section>
+      </div>
       </div>
     </div>
   );
