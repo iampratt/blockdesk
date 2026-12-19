@@ -19,6 +19,7 @@ interface TopBarProps {
   universe: UniversePayload | null;
   clockUtc: string;
   watchlistCount: number;
+  triggeredAlertsCount?: number;
   refreshing: boolean;
   killConfirm: boolean;
   onOpenWatchlist: () => void;
@@ -43,6 +44,7 @@ export function TopBar({
   universe,
   clockUtc,
   watchlistCount,
+  triggeredAlertsCount = 0,
   refreshing,
   killConfirm,
   onOpenWatchlist,
@@ -199,10 +201,15 @@ export function TopBar({
           onClick={onOpenWatchlist}
           title="Watchlist & Price Alerts (w)"
           aria-label="Open Watchlist and Price Alerts"
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-warning/40 bg-warning/10 px-2.5 text-[11px] font-semibold text-warning transition-colors hover:bg-warning/20"
+          className="relative flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-warning/40 bg-warning/10 px-2.5 text-[11px] font-semibold text-warning transition-colors hover:bg-warning/20"
         >
           <Star className="h-3.5 w-3.5 fill-warning" />
           <span className="font-mono tabular-nums">{watchlistCount}</span>
+          {triggeredAlertsCount > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 font-mono text-[9px] font-bold text-white">
+              {triggeredAlertsCount}
+            </span>
+          )}
         </button>
 
         <button

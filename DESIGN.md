@@ -30,16 +30,17 @@
 - **Price formatting:** Dynamic precision via `fmtPx()` (`$0.0502`, `$60.01`, `₹2,162.84`, `$47,160`).
 
 ## Architecture & Views
-- **`TERM` (5-Stage Order-Block Funnel):** Breadth Spaghetti Fan → Distribution Spine → 4-Column Progressive Funnel (real buy/sell Volume-at-Price) → 6 Hero OB Cards → Hover/Pinned Inspector. On mobile (`< md`), switches cleanly to Top #1–#3 Hero stack + 2-col `#4–#13` grid.
-- **`PICKS` (Best Setups Now):** Multi-mode (`Intraday`, `Interday`, `Long-Term`, `ETFs`, `Options`, `Crypto`), live session clock (`IST/ET/UTC`), detected regime, top winning strategy, ranked setups with Entry/Stop/Target/`R:R`.
-- **`STRAT` (Strategy Vault — 18 Strategies):** Full rule library + live net-of-fee Leaderboard.
-- **`CH` (Full Chart & News):** `lightweight-charts` with volume histogram, timeframe switcher, causal SMC zones, **Bar Replay** (`Play/Pause/Step/Scrub`), active zones strip, inline symbol switcher, ★ watchlist toggle, and free Yahoo RSS headlines.
-- **`EDGE` (Edge Report):** Real rolling forward win-rate rule trends + Strategy Lab backtest runner.
-- **`RSK` (Risk & Portfolio):** Position Sizing Helper + Bayesian-Kelly Risk Meter + **Risk-Parity Allocator & Correlation Matrix**.
-- **`JRN` (Journal):** Interactive manual trade log (auto R-multiple & PnL, CSV export) + automated SQLite attribution.
-- **`SET` (Settings & Doctor):** Live System Doctor diagnostics + hard Gate G safety status.
+- **`TERM` (5-Stage Order-Block Funnel):** Breadth Spaghetti Fan → Distribution Spine → 4-Column Progressive Funnel → 6 Hero OB Cards → Hover/Pinned Inspector.
+- **`PICKS` (Best Setups Now):** Multi-mode (`Intraday`, `Interday`, `Long-Term`, `ETFs`, `Options`, `Crypto`), live session clock (`IST/ET/UTC`), detected regime, CSV export, ranked setups with Entry/Stop/Target/`R:R`.
+- **`STRAT` (Strategy Vault — 122 Strategies):** TradingView/ICT/Quant library with popularity/repaint-safe/starred filters, CSV export, hover previews, and `rounded-2xl` Playbook modal (`IBM Plex Sans` prose + "What To Do When…" decision matrix).
+- **`CH` (Full Chart & Strategy Advisor):** `lightweight-charts` with OHLC HUD, Best-Match-per-Mode strip, tabbed **`Strategies (122)`** / **`Headlines`** rail (`w-80`), **Bar Replay** (`0.5×–4×`, `Space/←/→/R/F`), and active SMC zones strip.
+- **`EDGE` (Edge Report & Lab):** Real rolling forward win-rate rule trends + 18-strategy backtest runner with timeframe & fee presets, IS→OOS Sharpe drift, and truncation-invariance lookahead check.
+- **`RSK` (Risk & Portfolio):** Position Sizing Helper (with quick capital presets) + Bayesian-Kelly Risk Meter (`Conservative/Balanced/Aggressive`) + Risk-Parity Allocator (CSV/JSON) + Stress Test (`-10%/-20%`) & Audit Hash-Chain card.
+- **`JRN` (Journal):** KPI summary strip, strategy `datalist`, side/text filters, auto R-multiple/PnL, CSV/JSON export & import, and SQLite sync.
+- **`SET` (Settings & Doctor):** Live System Doctor diagnostics, JSON export, local cache reset, and hard Gate G status.
 
 ## Interaction & Safety Standards
-- Global keyboard: `⌘K` search across Terminal, Best Setups & Strategy Vault; `Escape` closes Inspector, Watchlist drawer, and `FREEZE` confirm.
+- Labeled desktop sidebar (`xl:w-[196px]`), compact icon rail on tablet/mobile.
+- Global keyboard: `⌘K` search, `?` shortcut cheat-sheet, `t` dry-run Paper Ticket, `w` Watchlist/Alerts drawer, `g t/p/s/c/e/r/j` view navigation, `Escape` closes all modals/drawers/FREEZE confirm.
 - Kill switch auto-disarms after 5s if unconfirmed.
 - Zero automatic order placement in the web UI; every screen carries the honest risk disclaimer.

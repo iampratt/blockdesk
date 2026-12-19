@@ -22,10 +22,15 @@ bd backtest run --strategy smc_ob_retest --symbol DEMO --market us --json
 # Check the Risk Meter predictor (Bayesian Kelly + drawdown taper, advice only)
 bd risk meter --preset balanced --wins 42 --losses 24 --payoff 1.7 --json
 
+# List all 18 executable strategies & run lookahead / audit verification
+bd strategies list --json
+bd backtest lookahead --strategy donchian_turtle --json
+bd risk audit-verify --json
+
 # Confirm live mode fails closed without Gate G
 bd live start --strategy ema_swing --json
 
-# Run the full test suite
+# Run the full test suite (52+ backend tests)
 pytest -v
 ```
 

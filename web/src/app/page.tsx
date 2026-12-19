@@ -30,6 +30,7 @@ import { SettingsDoctorView } from "@/components/SettingsDoctorView";
 import { ShortcutCheatSheet } from "@/components/ShortcutCheatSheet";
 import { StrategyPlaybookModal } from "@/components/StrategyPlaybookModal";
 import { StrategyVaultView } from "@/components/StrategyVaultView";
+import { StressTestPanel } from "@/components/StressTestPanel";
 import { TerminalView } from "@/components/TerminalView";
 import { TopBar } from "@/components/TopBar";
 import { WatchlistAlertsPanel } from "@/components/WatchlistAlertsPanel";
@@ -488,6 +489,7 @@ export default function BlockdeskApp() {
           universe={universe}
           clockUtc={clockUtc}
           watchlistCount={watchlist.length}
+          triggeredAlertsCount={alerts.filter((a) => a.triggered).length}
           refreshing={refreshing}
           killConfirm={killConfirm}
           onOpenWatchlist={() => setWatchDrawerOpen(true)}
@@ -817,6 +819,27 @@ export default function BlockdeskApp() {
                         className="h-9 rounded-lg border border-border-input bg-canvas px-3 font-mono text-sm tabular-nums text-fg outline-none focus:border-buy"
                       />
                     </label>
+                    <div className="grid grid-cols-4 gap-1">
+                      {[
+                        [50000, "50K"],
+                        [100000, "1L"],
+                        [500000, "5L"],
+                        [1000000, "10L"],
+                      ].map(([amt, lbl]) => (
+                        <button
+                          key={lbl}
+                          type="button"
+                          onClick={() => setCapital(Number(amt))}
+                          className={`rounded-md border py-1 font-mono text-[10.5px] font-semibold transition-colors ${
+                            capital === amt
+                              ? "border-buy/50 bg-buy/15 text-buy"
+                              : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
                     <div className="grid grid-cols-2 gap-2.5">
                       <label className="flex flex-col gap-1 text-[11px] font-medium text-fg-secondary">
                         <span>Risk / Trade (%)</span>
@@ -882,6 +905,8 @@ export default function BlockdeskApp() {
                   setView("CH");
                 }}
               />
+
+              <StressTestPanel apiBase={API} capital={capital} />
             </div>
           )}
 

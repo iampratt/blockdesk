@@ -77,6 +77,8 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
       } else if (e.key.toLowerCase() === "r") {
         setPlaying(false);
         setReplayIdx(Math.max(15, Math.floor(totalBars * 0.55)));
+      } else if (e.key.toLowerCase() === "f") {
+        chartRef.current?.timeScale().fitContent();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -273,6 +275,11 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
         {s && (
           <div className="pointer-events-none absolute left-3 top-2.5 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border-subtle bg-surface/90 px-3 py-1.5 font-mono text-[10.5px] tabular-nums shadow-lg backdrop-blur-md">
             <span className="font-bold text-fg">{data?.symbol}</span>
+            {replayIdx !== null && (
+              <span className="rounded-full bg-warning/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-warning">
+                Replay
+              </span>
+            )}
             <span className="text-fg-muted">O <span className="text-fg">{fmtPx(s.open, cur)}</span></span>
             <span className="text-fg-muted">H <span className="text-profit">{fmtPx(s.high, cur)}</span></span>
             <span className="text-fg-muted">L <span className="text-loss">{fmtPx(s.low, cur)}</span></span>
@@ -390,13 +397,22 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
               </>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => setShowZonesTable((v) => !v)}
-            className="shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[10.5px] text-fg-secondary transition-colors hover:bg-elevated hover:text-fg"
-          >
-            {showZonesTable ? "Hide" : "Show"} Active SMC Zones ({activeObsAndFvgs.length})
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => chartRef.current?.timeScale().fitContent()}
+              className="shrink-0 whitespace-nowrap rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-[10.5px] text-fg-secondary hover:text-fg"
+            >
+              Fit Chart (F)
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowZonesTable((v) => !v)}
+              className="shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[10.5px] text-fg-secondary transition-colors hover:bg-elevated hover:text-fg"
+            >
+              {showZonesTable ? "Hide" : "Show"} Active SMC Zones ({activeObsAndFvgs.length})
+            </button>
+          </div>
         </div>
       )}
 

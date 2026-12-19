@@ -50,7 +50,19 @@ export function SettingsDoctorView({
             Live diagnostics verifying market feeds, backend link, clock sanity, zero-cost policy, and hard Gate G safety checks.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== "undefined" && window.confirm("Reset local watchlist, alerts, prefs & manual journal cache?")) {
+                window.localStorage.clear();
+                window.location.reload();
+              }
+            }}
+            className="rounded-lg border border-loss/40 bg-loss/10 px-3 py-2 text-xs font-medium text-loss transition-colors hover:bg-loss/20"
+          >
+            Reset Local Cache
+          </button>
           {doctor && (
             <button
               type="button"

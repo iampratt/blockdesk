@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import typer
 
-from blockdesk.backtest.engine import run_backtest, walk_forward_split
+from blockdesk.backtest.engine import check_lookahead, run_backtest, walk_forward_split
 from blockdesk.brokers.paper import PaperBroker
 from blockdesk.core.models import Market
 from blockdesk.data.store import MarketDataStore
@@ -18,18 +18,14 @@ from blockdesk.oms.kill_switch import KillSwitchAction, execute_kill_switch
 from blockdesk.risk.engine import RiskConfig, RiskEngine
 from blockdesk.risk.live_gate import GateGChecklist, LiveGateError, assert_live_allowed
 from blockdesk.risk.meter import RiskMeterInput, RiskPreset, recommend_risk_pct
-from blockdesk.strategies.samples import (
-    EmaTrendSwingStrategy,
-    FvgFillStrategy,
-    OpeningRangeBreakoutStrategy,
-    SmcOrderBlockRetestStrategy,
-    VwapMeanReversionStrategy,
-)
+from blockdesk.risk.stress import run_stress_test
+from blockdesk.strategies.samples import build_strategy, list_strategies
 
 app = typer.Typer(name="bd", help="blockdesk multi-market trading suite CLI", no_args_is_help=True)
 data_app = typer.Typer(help="Market data commands")
 risk_app = typer.Typer(help="Risk engine and Risk Meter commands")
 backtest_app = typer.Typer(help="Backtest and walk-forward commands")
+strategies_app = typer.Typer(help="Strategy registry commands")
 live_app = typer.Typer(help="Gated live trading commands")
 paper_app = typer.Typer(help="Paper trading commands")
 journal_app = typer.Typer(help="Trade journal commands")
@@ -37,17 +33,10 @@ journal_app = typer.Typer(help="Trade journal commands")
 app.add_typer(data_app, name="data")
 app.add_typer(risk_app, name="risk")
 app.add_typer(backtest_app, name="backtest")
+app.add_typer(strategies_app, name="strategies")
 app.add_typer(live_app, name="live")
 app.add_typer(paper_app, name="paper")
 app.add_typer(journal_app, name="journal")
-
-_STRATEGIES = {
-    "smc_ob_retest": SmcOrderBlockRetestStrategy,
-    "fvg_fill": FvgFillStrategy,
-    "orb": OpeningRangeBreakoutStrategy,
-    "vwap_reversion": VwapMeanReversionStrategy,
-    "ema_swing": EmaTrendSwingStrategy,
-}
 
 
 def _emit(payload: dict | list, as_json: bool) -> None:
@@ -128,29 +117,78 @@ def risk_meter(
     _emit(rec.model_dump(), json_out)
 
 
+@risk_app.command("audit-verify")
+def risk_audit_verify(json_out: bool = typer.Option(False, "--json")) -> None:
+    """Verify tamper-evident hash chain of the SQLite risk audit log."""
+    risk = RiskEngine(RiskConfig(), db_path="state/blockdesk.sqlite")
+    valid = risk.audit.verify_chain()
+    _emit({"audit_chain_valid": valid, "recent_rows": len(risk.audit.read_recent(limit=25))}, json_out)
+    if not valid:
+        raise typer.Exit(code=1)
+
+
+@risk_app.command("stress")
+def risk_stress(
+    equity: float = typer.Option(100_000.0, "--equity"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run zero-side-effect -10% / -20% stress shock summary."""
+    _emit(run_stress_test(positions={}, prices={}, equity=equity), json_out)
+
+
+@strategies_app.command("list")
+def strategies_list(
+    mode: str = typer.Option("all", "--mode"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    items = [s for s in list_strategies() if mode == "all" or s["mode"] == mode]
+    _emit({"count": len(items), "strategies": items}, json_out)
+
+
 @backtest_app.command("run")
 def backtest_run(
-    strategy: str = typer.Option("ema_swing", "--strategy"),
+    strategy: str = typer.Option("ema_trend_swing", "--strategy"),
     symbol: str = typer.Option("DEMO", "--symbol"),
     market: Market = typer.Option(Market.US, "--market"),
     json_out: bool = typer.Option(False, "--json"),
 ) -> None:
-    if strategy not in _STRATEGIES:
-        raise typer.BadParameter(f"Unknown strategy '{strategy}'. Choose from {sorted(_STRATEGIES)}")
-    report = run_backtest(_demo_bars(), _STRATEGIES[strategy](), symbol=symbol, market=market)
+    try:
+        strat = build_strategy(strategy)
+    except KeyError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    report = run_backtest(_demo_bars(), strat, symbol=symbol, market=market)
     _emit(report.model_dump(), json_out)
+
+
+@backtest_app.command("lookahead")
+def backtest_lookahead(
+    strategy: str = typer.Option("ema_trend_swing", "--strategy"),
+    symbol: str = typer.Option("DEMO", "--symbol"),
+    market: Market = typer.Option(Market.US, "--market"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    try:
+        strat = build_strategy(strategy)
+    except KeyError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    res = check_lookahead(_demo_bars(120), strat, symbol=symbol, market=market)
+    _emit(res, json_out)
+    if not res.get("ok"):
+        raise typer.Exit(code=1)
 
 
 @backtest_app.command("walkforward")
 def backtest_walkforward(
-    strategy: str = typer.Option("ema_swing", "--strategy"),
+    strategy: str = typer.Option("ema_trend_swing", "--strategy"),
     symbol: str = typer.Option("DEMO", "--symbol"),
     market: Market = typer.Option(Market.US, "--market"),
     json_out: bool = typer.Option(False, "--json"),
 ) -> None:
-    if strategy not in _STRATEGIES:
-        raise typer.BadParameter(f"Unknown strategy '{strategy}'. Choose from {sorted(_STRATEGIES)}")
-    res = walk_forward_split(_demo_bars(), _STRATEGIES[strategy](), symbol=symbol, market=market)
+    try:
+        strat = build_strategy(strategy)
+    except KeyError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    res = walk_forward_split(_demo_bars(), strat, symbol=symbol, market=market)
     _emit({k: v.model_dump() for k, v in res.items()}, json_out)
 
 

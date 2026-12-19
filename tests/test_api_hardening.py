@@ -298,3 +298,21 @@ def test_fee_profiles_and_audit_verify_endpoints() -> None:
     av = client.get("/api/risk/audit/verify")
     assert av.status_code == 200
     assert av.json()["valid"] is True
+
+
+def test_cli_strategies_lookahead_and_audit() -> None:
+    from typer.testing import CliRunner
+    from blockdesk.cli import app as cli_app
+
+    runner = CliRunner()
+    r1 = runner.invoke(cli_app, ["strategies", "list", "--json"])
+    assert r1.exit_code == 0
+    assert '"count": 18' in r1.stdout
+
+    r2 = runner.invoke(cli_app, ["backtest", "lookahead", "--strategy", "donchian_turtle", "--json"])
+    assert r2.exit_code == 0
+    assert '"ok": true' in r2.stdout
+
+    r3 = runner.invoke(cli_app, ["risk", "audit-verify", "--json"])
+    assert r3.exit_code == 0
+    assert '"audit_chain_valid": true' in r3.stdout
