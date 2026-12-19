@@ -659,14 +659,11 @@ export default function BlockdeskApp() {
                       onChange={(e) => setActiveSymbol(e.target.value)}
                       className="h-6 rounded-[2px] border border-border-input bg-canvas px-1.5 font-mono text-[11px] font-bold text-fg"
                     >
-                      {(universe?.rows ?? [{ symbol: activeSymbol, ticker: activeSymbol }]).slice(0, 40).map((r) => (
-                        <option key={r.symbol} value={r.symbol}>
-                          {r.symbol}
+                      {Array.from(new Set([activeSymbol, ...(universe?.rows ?? []).slice(0, 60).map((r) => r.symbol)])).map((sym) => (
+                        <option key={sym} value={sym}>
+                          {sym}
                         </option>
                       ))}
-                      {!(universe?.rows ?? []).some((r) => r.symbol === activeSymbol) && (
-                        <option value={activeSymbol}>{activeSymbol}</option>
-                      )}
                     </select>
                     <button
                       type="button"

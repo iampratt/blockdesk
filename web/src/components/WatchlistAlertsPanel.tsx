@@ -152,9 +152,9 @@ export function WatchlistAlertsPanel({
                 aria-label="Alert symbol"
                 className="border border-border-input bg-surface px-1.5 py-1 text-[10px] text-fg"
               >
-                {rows.slice(0, 60).map((r) => (
-                  <option key={r.symbol} value={r.symbol}>
-                    {r.symbol}
+                {Array.from(new Set([symbol, ...watchlist, ...rows.slice(0, 60).map((r) => r.symbol)])).map((sym) => (
+                  <option key={sym} value={sym}>
+                    {sym}
                   </option>
                 ))}
               </select>
