@@ -43,8 +43,8 @@ In **terminal 1** (FastAPI backend):
 
 In **terminal 2** (Next.js frontend):
 ```bash
-npm --prefix web install
-npm --prefix web run dev
+npm install
+npm run dev
 ```
 
 Open **http://localhost:3000**.

@@ -18,7 +18,7 @@
    ```
 2. **Deploy Next.js frontend to Vercel**:
    - Set environment variable `NEXT_PUBLIC_API_URL=https://your-api-host.example.com`.
-   - Vercel automatically uses `vercel.json` (`npm --prefix web install` → `npm --prefix web run build`).
+   - Vercel automatically uses `vercel.json` (`npm install` → `npm --workspace web run build`).
 
 ## Option B: Local Docker Compose (Both Services)
 ```bash
