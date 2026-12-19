@@ -22,7 +22,7 @@ const MODES: Array<{ key: CoreMode; label: string }> = [
 ];
 
 function statusColor(status: ScoredStrategy["status"]): string {
-  if (status === "BEST MATCH") return "border-profit/50 bg-profit/12 text-profit";
+  if (status === "BEST MATCH") return "border-profit/45 bg-profit/12 text-profit";
   if (status === "TRIGGERED") return "border-buy/45 bg-buy/12 text-buy";
   if (status === "WATCH") return "border-warning/45 bg-warning/10 text-warning";
   if (status === "AVOID") return "border-loss/40 bg-loss/10 text-loss";
@@ -32,17 +32,25 @@ function statusColor(status: ScoredStrategy["status"]): string {
 function StrategyTooltip({ item }: { item: ScoredStrategy }) {
   const s = item.strategy;
   return (
-    <div className="pointer-events-none absolute left-0 top-full z-50 mt-1.5 hidden w-72 border border-border-input bg-surface p-2.5 text-left font-mono shadow-2xl group-hover:block">
+    <div className="pointer-events-none absolute left-0 top-full z-50 mt-2 hidden w-80 rounded-xl border border-border-input bg-surface/98 p-3.5 text-left shadow-2xl backdrop-blur-md group-hover:block">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="truncate text-[10px] font-bold text-fg">{s.shortName}</span>
-        <span className="shrink-0 text-[9.5px] font-bold tabular-nums text-profit">{item.fitScore}% FIT</span>
+        <span className="truncate text-xs font-bold text-fg">{s.name}</span>
+        <span className="shrink-0 rounded-full bg-profit/15 px-2 py-0.5 font-mono text-[10.5px] font-bold tabular-nums text-profit">
+          {item.fitScore}%
+        </span>
       </div>
-      <div className="mb-1 text-[8.5px] font-semibold uppercase text-buy">{s.sourceTag} · {s.timeframe}</div>
-      <p className="mb-1.5 text-[9.5px] leading-snug text-fg-secondary">{s.summary}</p>
-      <div className="border-t border-border-subtle pt-1 text-[9px] leading-snug text-fg-muted">
-        <span className="font-bold text-profit">Trigger:</span> {s.entryRule.slice(0, 95)}{s.entryRule.length > 95 ? "…" : ""}
+      <div className="mb-2 text-[10.5px] font-medium text-buy">
+        {s.sourceTag} · {s.timeframe}
       </div>
-      <div className="mt-1 text-[8.5px] font-bold text-warning">Click for full "What To Do When…" playbook →</div>
+      <p className="mb-2.5 text-xs leading-relaxed text-fg-secondary">{s.summary}</p>
+      <div className="rounded-lg border border-border-subtle bg-canvas/80 p-2 text-[11px] leading-snug text-fg-secondary">
+        <span className="font-semibold text-profit">Trigger: </span>
+        {s.entryRule.slice(0, 120)}
+        {s.entryRule.length > 120 ? "…" : ""}
+      </div>
+      <div className="mt-2 text-[11px] font-semibold text-warning">
+        Click for full &quot;What To Do When…&quot; playbook →
+      </div>
     </div>
   );
 }
@@ -64,11 +72,11 @@ export function ChartBestStrategyStrip({
   if (!report) return null;
 
   return (
-    <div className="relative z-30 flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-subtle bg-canvas/95 px-2.5 py-1.5 font-mono">
-      <div className="mr-1 flex items-center gap-1 text-[9.5px] font-bold uppercase text-profit">
-        <Sparkles className="h-3 w-3" />
-        <span>Best On Chart</span>
-        <span className="rounded border border-border-subtle bg-surface px-1 py-0.5 text-[8.5px] text-fg-secondary">
+    <div className="relative z-30 flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-subtle bg-canvas/95 px-3 py-2">
+      <div className="mr-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-profit">
+        <Sparkles className="h-3.5 w-3.5" />
+        <span>Best Match</span>
+        <span className="rounded-full border border-border-subtle bg-surface px-2 py-0.5 text-[10px] font-medium text-fg-secondary">
           {report.regime.label}
         </span>
       </div>
@@ -81,12 +89,12 @@ export function ChartBestStrategyStrip({
             <button
               type="button"
               onClick={() => onSelect(best)}
-              className={`flex items-center gap-1.5 rounded-[2px] border px-2 py-1 text-[9.5px] transition-colors hover:border-profit ${statusColor(best.status)}`}
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-all hover:-translate-y-[0.5px] hover:border-profit/60 hover:shadow-md ${statusColor(best.status)}`}
             >
-              <span className="font-semibold uppercase text-fg-muted">{label}:</span>
-              <span className="font-bold text-fg">{best.strategy.shortName}</span>
-              <span className="font-bold tabular-nums">{best.fitScore}%</span>
-              <Info className="h-2.5 w-2.5 opacity-60" />
+              <span className="font-medium text-fg-muted">{label}:</span>
+              <span className="font-semibold text-fg">{best.strategy.shortName}</span>
+              <span className="font-mono font-bold tabular-nums">{best.fitScore}%</span>
+              <Info className="h-3 w-3 opacity-60" />
             </button>
             <StrategyTooltip item={best} />
           </div>
@@ -96,7 +104,7 @@ export function ChartBestStrategyStrip({
   );
 }
 
-/** Right-side interactive Strategy Advisor listing all 122 scored strategies with hover tooltips & popup playbook. */
+/** Right-side interactive Strategy Advisor listing all 122 scored strategies with hover previews & playbook popup. */
 export function ChartStrategyRail({
   chart,
   onOpenTicket,
@@ -137,24 +145,26 @@ export function ChartStrategyRail({
   }, [report, modeFilter, query]);
 
   return (
-    <div className="flex h-full flex-col font-mono">
+    <div className="flex h-full flex-col">
       {/* Header + Search */}
-      <div className="space-y-1.5 border-b border-border-subtle p-2">
-        <div className="flex items-center justify-between text-[9.5px] font-bold uppercase text-fg-secondary">
-          <span className="flex items-center gap-1">
-            <BookOpen className="h-3 w-3 text-profit" />
+      <div className="space-y-2 border-b border-border-subtle p-3">
+        <div className="flex items-center justify-between text-[11px] font-semibold text-fg-secondary">
+          <span className="flex items-center gap-1.5">
+            <BookOpen className="h-3.5 w-3.5 text-profit" />
             All {TOTAL_STRATEGY_COUNT} Strategies
           </span>
-          <span className="tabular-nums text-fg-muted">{filtered.length} shown</span>
+          <span className="rounded-full bg-elevated px-2 py-0.5 font-mono text-[10px] tabular-nums text-fg-muted">
+            {filtered.length}
+          </span>
         </div>
 
         <div className="relative flex items-center">
-          <Search className="pointer-events-none absolute left-2 h-3 w-3 text-fg-muted" />
+          <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-fg-muted" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter SuperTrend, ICT, CPR…"
-            className="h-6 w-full border border-border-input bg-canvas pl-6 pr-2 text-[10px] text-fg placeholder:text-fg-muted"
+            className="h-8 w-full rounded-lg border border-border-input bg-canvas pl-8 pr-2.5 text-xs text-fg outline-none placeholder:text-fg-muted focus:border-buy"
           />
         </div>
 
@@ -162,8 +172,8 @@ export function ChartStrategyRail({
           <button
             type="button"
             onClick={() => setModeFilter("all")}
-            className={`shrink-0 border px-1.5 py-0.5 text-[8.5px] font-bold uppercase ${
-              modeFilter === "all" ? "border-profit bg-profit/15 text-profit" : "border-border-subtle text-fg-muted"
+            className={`shrink-0 rounded-md px-2 py-1 text-[10.5px] font-medium transition-colors ${
+              modeFilter === "all" ? "bg-profit/15 text-profit ring-1 ring-profit/35" : "bg-canvas text-fg-muted hover:text-fg"
             }`}
           >
             All
@@ -173,8 +183,8 @@ export function ChartStrategyRail({
               key={m.key}
               type="button"
               onClick={() => setModeFilter(m.key)}
-              className={`shrink-0 border px-1.5 py-0.5 text-[8.5px] font-bold uppercase ${
-                modeFilter === m.key ? "border-profit bg-profit/15 text-profit" : "border-border-subtle text-fg-muted"
+              className={`shrink-0 rounded-md px-2 py-1 text-[10.5px] font-medium transition-colors ${
+                modeFilter === m.key ? "bg-profit/15 text-profit ring-1 ring-profit/35" : "bg-canvas text-fg-muted hover:text-fg"
               }`}
             >
               {m.label}
@@ -184,43 +194,51 @@ export function ChartStrategyRail({
       </div>
 
       {/* Scored List */}
-      <div className="flex-1 space-y-1.5 overflow-y-auto p-2">
+      <div className="flex-1 space-y-2 overflow-y-auto p-2.5">
         {!report ? (
-          <div className="p-2 text-[10px] text-fg-muted">
-            Loading chart candles to score {TOTAL_STRATEGY_COUNT} strategies…
+          <div className="space-y-2 p-1">
+            <div className="ob-skeleton h-16" />
+            <div className="ob-skeleton h-16" />
+            <div className="ob-skeleton h-16" />
           </div>
         ) : (
           filtered.slice(0, 60).map((item) => {
             const s: RichStrategy = item.strategy;
+            const barTone =
+              item.fitScore >= 85 ? "bg-profit" : item.fitScore >= 70 ? "bg-buy" : item.fitScore >= 55 ? "bg-warning" : "bg-loss/70";
             return (
-              <div key={s.id} className="group relative">
+              <div key={s.id} className="group">
                 <button
                   type="button"
                   onClick={() => setModalItem(item)}
-                  className="flex w-full flex-col gap-1 border border-border-subtle bg-canvas p-2 text-left transition-colors hover:border-profit/60 hover:bg-elevated/40"
+                  className="ob-card-hover flex w-full flex-col gap-1.5 rounded-lg border border-border-subtle bg-canvas/85 p-2.5 text-left"
                 >
-                  <div className="flex items-start justify-between gap-1.5">
-                    <span className="text-[10.5px] font-bold leading-tight text-fg group-hover:text-profit">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs font-semibold leading-snug text-fg group-hover:text-profit">
                       {s.shortName}
                     </span>
-                    <span className={`shrink-0 border px-1 py-0.2 text-[8.5px] font-bold tabular-nums ${statusColor(item.status)}`}>
+                    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${statusColor(item.status)}`}>
                       {item.fitScore}%
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-1 text-[8.5px] text-fg-muted">
+                  {/* Fit progress micro-bar */}
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-elevated">
+                    <div className={`h-full rounded-full ${barTone}`} style={{ width: `${item.fitScore}%` }} />
+                  </div>
+                  <div className="flex items-center justify-between gap-1 text-[10.5px] text-fg-muted">
                     <span className="truncate">{s.sourceTag}</span>
-                    <span className="shrink-0 uppercase text-fg-secondary">{s.mode}</span>
+                    <span className="shrink-0 capitalize text-fg-secondary">{s.mode}</span>
                   </div>
-                  <div className="flex items-center gap-1 text-[8.5px]">
-                    <span className="text-buy">{s.style}</span>
-                    <span>·</span>
+                  <div className="flex items-center gap-1.5 text-[10px]">
+                    <span className="font-medium text-buy">{s.style}</span>
+                    <span className="text-fg-muted">·</span>
                     <span className="text-fg-muted">{s.timeframe}</span>
-                    {s.repaintRisk && <AlertTriangle className="h-2.5 w-2.5 text-warning" />}
+                    {s.repaintRisk && <AlertTriangle className="h-3 w-3 text-warning" />}
                   </div>
-                  {/* Hover preview expander right inside card so it works even near viewport edges */}
-                  <div className="hidden border-t border-border-subtle/70 pt-1 text-[9px] leading-snug text-fg-secondary group-hover:block">
+                  {/* Inline hover preview */}
+                  <div className="hidden border-t border-border-subtle/70 pt-1.5 text-[11px] leading-snug text-fg-secondary group-hover:block">
                     <div>{s.summary}</div>
-                    <div className="mt-0.5 font-bold text-warning">Click for full Playbook & "What To Do When…" →</div>
+                    <div className="mt-1 font-semibold text-warning">Open full playbook →</div>
                   </div>
                 </button>
               </div>
@@ -228,8 +246,8 @@ export function ChartStrategyRail({
           })
         )}
         {filtered.length > 60 && (
-          <div className="py-1 text-center text-[9px] text-fg-muted">
-            Showing top 60 of {filtered.length}. Refine search to view more.
+          <div className="py-1.5 text-center text-[11px] text-fg-muted">
+            Showing top 60 of {filtered.length} — refine search to filter.
           </div>
         )}
       </div>

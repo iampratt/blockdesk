@@ -637,13 +637,13 @@ export default function BlockdeskApp() {
           {view === "CH" && (
             <div className="flex min-w-0 flex-1 overflow-hidden">
               <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                <div className="no-scrollbar flex min-h-9 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface px-3 py-1 font-mono text-[11px]">
+                <div className="no-scrollbar flex min-h-11 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface px-3 py-1.5">
                   <div className="flex shrink-0 items-center gap-2">
                     <select
                       aria-label="Switch chart symbol"
                       value={activeSymbol}
                       onChange={(e) => setActiveSymbol(e.target.value)}
-                      className="h-6 rounded-[2px] border border-border-input bg-canvas px-1.5 font-mono text-[11px] font-bold text-fg"
+                      className="h-8 rounded-lg border border-border-input bg-canvas px-2.5 font-mono text-xs font-bold text-fg outline-none focus:border-buy"
                     >
                       {Array.from(new Set([activeSymbol, ...(universe?.rows ?? []).slice(0, 60).map((r) => r.symbol)])).map((sym) => (
                         <option key={sym} value={sym}>
@@ -656,30 +656,30 @@ export default function BlockdeskApp() {
                       onClick={() => toggleWatch(activeSymbol)}
                       aria-label={watchlist.includes(activeSymbol) ? "Remove from watchlist" : "Add to watchlist"}
                       title={watchlist.includes(activeSymbol) ? "Remove from watchlist" : "Star to watchlist"}
-                      className={`flex h-6 w-6 items-center justify-center rounded-[2px] border ${
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
                         watchlist.includes(activeSymbol)
-                          ? "border-warning/60 bg-warning/15 text-warning"
-                          : "border-border-subtle text-fg-muted hover:text-warning"
+                          ? "border-warning/50 bg-warning/15 text-warning"
+                          : "border-border-subtle bg-canvas text-fg-muted hover:text-warning"
                       }`}
                     >
                       <Star className={`h-3.5 w-3.5 ${watchlist.includes(activeSymbol) ? "fill-warning" : ""}`} />
                     </button>
-                    {/* Timeframe Switcher */}
-                    <div className="flex items-center overflow-hidden rounded-[2px] border border-border-subtle bg-canvas">
+                    {/* Segmented Timeframe Switcher */}
+                    <div className="flex items-center gap-0.5 rounded-lg border border-border-subtle bg-canvas p-0.5">
                       {(["5m", "15m", "1h", "1d"] as TimeframeKey[]).map((tf) => (
                         <button
                           key={tf}
                           type="button"
                           onClick={() => setTimeframe(tf)}
-                          className={`px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                            timeframe === tf ? "bg-elevated text-profit" : "text-fg-muted hover:text-fg"
+                          className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold uppercase transition-all ${
+                            timeframe === tf ? "bg-elevated text-profit shadow-sm" : "text-fg-muted hover:text-fg"
                           }`}
                         >
                           {tf}
                         </button>
                       ))}
                     </div>
-                    <span className="hidden rounded border border-border-subtle px-1.5 py-0.5 text-[9px] text-fg-muted sm:inline">
+                    <span className="hidden rounded-full border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-[10px] font-medium text-fg-muted sm:inline">
                       {chart?.data_source_tier ?? "loading"}
                     </span>
                   </div>
@@ -687,8 +687,8 @@ export default function BlockdeskApp() {
                     <button
                       type="button"
                       onClick={() => setShowEma((v) => !v)}
-                      className={`border px-2 py-0.5 text-[10px] ${
-                        showEma ? "border-buy text-buy" : "border-border-subtle text-fg-muted"
+                      className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                        showEma ? "border-buy/60 bg-buy/12 text-buy" : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
                       }`}
                     >
                       EMA20
@@ -696,8 +696,8 @@ export default function BlockdeskApp() {
                     <button
                       type="button"
                       onClick={() => setShowVwap((v) => !v)}
-                      className={`border px-2 py-0.5 text-[10px] ${
-                        showVwap ? "border-warning text-warning" : "border-border-subtle text-fg-muted"
+                      className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                        showVwap ? "border-warning/60 bg-warning/12 text-warning" : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
                       }`}
                     >
                       VWAP
@@ -705,11 +705,11 @@ export default function BlockdeskApp() {
                     <button
                       type="button"
                       onClick={() => setShowSmc((v) => !v)}
-                      className={`border px-2 py-0.5 text-[10px] ${
-                        showSmc ? "border-profit text-profit" : "border-border-subtle text-fg-muted"
+                      className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                        showSmc ? "border-profit/60 bg-profit/12 text-profit" : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
                       }`}
                     >
-                      SMC ZONES
+                      SMC Zones
                     </button>
                   </div>
                 </div>
@@ -720,7 +720,7 @@ export default function BlockdeskApp() {
               </div>
 
               {/* Right Strategy Advisor & News Rail */}
-              <aside className="hidden w-72 shrink-0 flex-col border-l border-border-subtle bg-surface lg:flex">
+              <aside className="hidden w-80 shrink-0 flex-col border-l border-border-subtle bg-surface lg:flex">
                 <div className="grid shrink-0 grid-cols-2 border-b border-border-subtle font-mono text-[9.5px] font-bold uppercase">
                   <button
                     type="button"
