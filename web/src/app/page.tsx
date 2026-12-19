@@ -23,6 +23,7 @@ import {
 import { BestPicksView } from "@/components/BestPicksView";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
 import { EdgeReportView } from "@/components/EdgeReportView";
+import { PortfolioAllocatorPanel } from "@/components/PortfolioAllocatorPanel";
 import { RiskMeterPanel } from "@/components/RiskMeterPanel";
 import { StrategyVaultView } from "@/components/StrategyVaultView";
 import { TerminalView } from "@/components/TerminalView";
@@ -776,65 +777,76 @@ export default function BlockdeskApp() {
           {view === "EDGE" && <EdgeReportView activeSymbol={activeSymbol} apiBase={API} />}
 
           {view === "RSK" && (
-            <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[360px_1fr]">
-              <div className="flex flex-col gap-3 border border-border-subtle bg-surface p-4 font-mono text-xs tabular-nums">
-                <h2 className="text-sm font-bold text-fg">Position Sizing Helper</h2>
-                <p className="text-[10px] text-fg-muted">
-                  Manual review only — execute directly in your broker app (e.g. Zerodha Kite / Upstox / Alpaca).
-                </p>
-                <label className="flex flex-col gap-1">
-                  <span className="text-[10px] text-fg-muted">Account Capital</span>
-                  <input
-                    type="number"
-                    value={capital}
-                    onChange={(e) => setCapital(Number(e.target.value) || 0)}
-                    className="border border-border-input bg-canvas px-2 py-1 text-fg"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-[10px] text-fg-muted">Risk per Trade (%)</span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={riskPct}
-                    onChange={(e) => setRiskPct(Number(e.target.value) || 0)}
-                    className="border border-border-input bg-canvas px-2 py-1 text-fg"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-[10px] text-fg-muted">Stop Distance (%)</span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={stopPct}
-                    onChange={(e) => setStopPct(Number(e.target.value) || 0)}
-                    className="border border-border-input bg-canvas px-2 py-1 text-fg"
-                  />
-                </label>
-                <div className="mt-1 space-y-1 border-t border-border-subtle pt-2">
-                  <div className="flex justify-between">
-                    <span className="text-fg-muted">Active Symbol</span>
-                    <span className="text-fg">{activeSymbol}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-fg-muted">Max Risk Amount</span>
-                    <span className="text-warning">{maxRiskAmt.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-fg-muted">Suggested Qty</span>
-                    <span className="font-bold text-profit">{suggestedQty}</span>
-                  </div>
-                  {riskStatus && (
-                    <div className="flex justify-between pt-1 text-[10px]">
-                      <span className="text-fg-muted">Breaker</span>
-                      <span className={riskStatus.breaker_tripped ? "text-destructive" : "text-profit"}>
-                        {riskStatus.breaker_tripped ? "TRIPPED" : "READY"}
-                      </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
+                <div className="flex flex-col gap-3 border border-border-subtle bg-surface p-4 font-mono text-xs tabular-nums">
+                  <h2 className="text-sm font-bold text-fg">Position Sizing Helper</h2>
+                  <p className="text-[10px] text-fg-muted">
+                    Manual review only — execute directly in your broker app (e.g. Zerodha Kite / Upstox / Alpaca).
+                  </p>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[10px] text-fg-muted">Account Capital</span>
+                    <input
+                      type="number"
+                      value={capital}
+                      onChange={(e) => setCapital(Number(e.target.value) || 0)}
+                      className="border border-border-input bg-canvas px-2 py-1 text-fg"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[10px] text-fg-muted">Risk per Trade (%)</span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={riskPct}
+                      onChange={(e) => setRiskPct(Number(e.target.value) || 0)}
+                      className="border border-border-input bg-canvas px-2 py-1 text-fg"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[10px] text-fg-muted">Stop Distance (%)</span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={stopPct}
+                      onChange={(e) => setStopPct(Number(e.target.value) || 0)}
+                      className="border border-border-input bg-canvas px-2 py-1 text-fg"
+                    />
+                  </label>
+                  <div className="mt-1 space-y-1 border-t border-border-subtle pt-2">
+                    <div className="flex justify-between">
+                      <span className="text-fg-muted">Active Symbol</span>
+                      <span className="text-fg">{activeSymbol}</span>
                     </div>
-                  )}
+                    <div className="flex justify-between">
+                      <span className="text-fg-muted">Max Risk Amount</span>
+                      <span className="text-warning">{maxRiskAmt.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-fg-muted">Suggested Qty</span>
+                      <span className="font-bold text-profit">{suggestedQty}</span>
+                    </div>
+                    {riskStatus && (
+                      <div className="flex justify-between pt-1 text-[10px]">
+                        <span className="text-fg-muted">Breaker</span>
+                        <span className={riskStatus.breaker_tripped ? "text-destructive" : "text-profit"}>
+                          {riskStatus.breaker_tripped ? "TRIPPED" : "READY"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
+                <RiskMeterPanel onApplyRiskPct={(p) => setRiskPct(p)} />
               </div>
-              <RiskMeterPanel onApplyRiskPct={(p) => setRiskPct(p)} />
+
+              <PortfolioAllocatorPanel
+                apiBase={API}
+                capital={capital}
+                onOpenChart={(sym) => {
+                  setActiveSymbol(sym);
+                  setView("CH");
+                }}
+              />
             </div>
           )}
 
