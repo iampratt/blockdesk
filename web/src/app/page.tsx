@@ -35,10 +35,10 @@ export default function BlockdeskTerminal() {
   const [showVwap, setShowVwap] = useState(true);
   const [showSmc, setShowSmc] = useState(true);
 
-  const [orderSide, setOrderSide] = useState<"buy" | "sell">("buy");
-  const [orderQty, setOrderQty] = useState(1);
   const [riskPctInput, setRiskPctInput] = useState(0.75);
-  const [orderFeedback, setOrderFeedback] = useState<string | null>(null);
+  const [accountCapital, setAccountCapital] = useState(100000);
+  const [stopLossPct, setStopLossPct] = useState(1.0);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const [scannerRows, setScannerRows] = useState<ScanMatch[]>([]);
   const [btResult, setBtResult] = useState<{ full: BacktestMetrics; out_of_sample: BacktestMetrics } | null>(null);
@@ -91,30 +91,6 @@ export default function BlockdeskTerminal() {
     }
   }, [tab]);
 
-  const submitPaperOrder = async () => {
-    setOrderFeedback("Submitting via RiskEngine…");
-    try {
-      const res = await fetch(`${API}/api/orders`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          symbol: activeSymbol,
-          side: orderSide,
-          order_type: "market",
-          quantity: orderQty,
-        }),
-      });
-      const d = await res.json();
-      setOrderFeedback(
-        d.allowed
-          ? `PAPER ${orderSide.toUpperCase()} filled · ${d.order?.order_id}`
-          : `BLOCKED BY RISK ENGINE: ${d.reason}`
-      );
-    } catch {
-      setOrderFeedback("Order failed: backend unreachable");
-    }
-  };
-
   const runBacktest = async () => {
     const res = await fetch(`${API}/api/backtest`, {
       method: "POST",
@@ -132,17 +108,20 @@ export default function BlockdeskTerminal() {
     const res = await fetch(`${API}/api/kill`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "close", reason: "web_kill_button" }),
+      body: JSON.stringify({ action: "freeze", reason: "web_kill_button" }),
     });
     if (res.ok) {
       const d = await res.json();
-      setOrderFeedback(`KILL SWITCH FIRED: cancelled=${d.cancelled_orders}, closed=${d.closed_positions}`);
+      setStatusNotice(`EMERGENCY FREEZE: cancelled=${d.cancelled_orders}, breaker=TRIPPED`);
       setKillConfirm(false);
       fetch(`${API}/api/risk/status`).then((r) => r.json()).then(setRiskStatus).catch(() => {});
     }
   };
 
   const lastCandle = chart?.candles[chart.candles.length - 1];
+  const riskBudgetAmt = (accountCapital * riskPctInput) / 100;
+  const estStopDistance = lastCandle ? (lastCandle.close * stopLossPct) / 100 : 0;
+  const suggestedUnits = estStopDistance > 0 ? Math.floor(riskBudgetAmt / estStopDistance) : 0;
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-canvas text-fg">
@@ -390,44 +369,24 @@ export default function BlockdeskTerminal() {
           )}
         </main>
 
-        {/* Right Order Ticket + Embedded Risk Meter */}
+        {/* Right Sizing Helper + Embedded Risk Meter (NO buy/sell execution buttons) */}
         <aside className="flex w-72 shrink-0 flex-col overflow-y-auto border-l border-border-subtle bg-surface p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-fg-secondary">
-              Paper Order Ticket
+              Position Sizing Helper
             </span>
             <span className="font-mono text-[10px] text-fg-muted">{activeSymbol}</span>
           </div>
 
-          <div className="mb-3 grid grid-cols-2 border border-border-subtle">
-            <button
-              type="button"
-              onClick={() => setOrderSide("buy")}
-              className={`py-1.5 font-mono text-xs font-semibold uppercase ${
-                orderSide === "buy" ? "bg-buy text-canvas" : "bg-canvas text-fg-muted"
-              }`}
-            >
-              Buy
-            </button>
-            <button
-              type="button"
-              onClick={() => setOrderSide("sell")}
-              className={`py-1.5 font-mono text-xs font-semibold uppercase ${
-                orderSide === "sell" ? "bg-sell text-canvas" : "bg-canvas text-fg-muted"
-              }`}
-            >
-              Sell
-            </button>
-          </div>
-
-          <div className="mb-3 grid grid-cols-2 gap-2 text-[11px]">
+          <div className="mb-2 grid grid-cols-2 gap-2 text-[11px]">
             <label className="flex flex-col gap-1 text-fg-secondary">
-              Quantity
+              Capital
               <input
                 type="number"
-                min={1}
-                value={orderQty}
-                onChange={(e) => setOrderQty(Math.max(1, Number(e.target.value)))}
+                min={1000}
+                step={1000}
+                value={accountCapital}
+                onChange={(e) => setAccountCapital(Math.max(0, Number(e.target.value)))}
                 className="border border-border-input bg-canvas px-2 py-1 font-mono tabular-nums text-fg"
               />
             </label>
@@ -445,19 +404,40 @@ export default function BlockdeskTerminal() {
             </label>
           </div>
 
-          <button
-            type="button"
-            onClick={submitPaperOrder}
-            className={`mb-2 w-full py-2 font-mono text-xs font-semibold uppercase tracking-wider text-canvas ${
-              orderSide === "buy" ? "bg-buy hover:opacity-90" : "bg-sell hover:opacity-90"
-            }`}
-          >
-            Place Paper {orderSide.toUpperCase()}
-          </button>
+          <label className="mb-3 flex flex-col gap-1 text-[11px] text-fg-secondary">
+            Planned Stop Distance (%)
+            <input
+              type="number"
+              step={0.1}
+              min={0.1}
+              max={20}
+              value={stopLossPct}
+              onChange={(e) => setStopLossPct(Math.max(0.1, Number(e.target.value)))}
+              className="border border-border-input bg-canvas px-2 py-1 font-mono tabular-nums text-fg"
+            />
+          </label>
 
-          {orderFeedback && (
-            <div className="mb-3 border border-border-subtle bg-canvas p-2 font-mono text-[10px] text-fg-secondary">
-              {orderFeedback}
+          <div className="mb-3 space-y-1 border border-border-subtle bg-canvas p-2 font-mono text-[11px] tabular-nums">
+            <div className="flex justify-between">
+              <span className="text-fg-muted">Max Risk Amount</span>
+              <span className="text-fg">{riskBudgetAmt.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-fg-muted">Stop Distance</span>
+              <span className="text-fg">{estStopDistance.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between border-t border-border-subtle pt-1">
+              <span className="text-fg-secondary">Suggested Qty</span>
+              <span className="font-semibold text-profit">{suggestedUnits} units</span>
+            </div>
+            <div className="pt-1 text-[10px] text-fg-muted">
+              Helper only — execute trades directly in your broker (e.g. Zerodha Kite).
+            </div>
+          </div>
+
+          {statusNotice && (
+            <div className="mb-3 border border-warning/40 bg-warning/10 p-2 font-mono text-[10px] text-warning">
+              {statusNotice}
             </div>
           )}
 
