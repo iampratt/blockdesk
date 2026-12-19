@@ -147,9 +147,13 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
         <span className="border border-border-subtle bg-surface/90 px-1.5 py-0.5 text-fg">
           {data.symbol} · {data.timeframe}
         </span>
-        {data.is_synthetic_orderflow && (
+        {data.is_synthetic_orderflow ? (
           <span className="border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-warning">
-            OHLC DEMO FEED (NOT LIVE L2)
+            SAMPLE FALLBACK (OFFLINE)
+          </span>
+        ) : (
+          <span className="border border-profit/40 bg-profit/10 px-1.5 py-0.5 text-profit">
+            LIVE OHLC · RESEARCH FEED
           </span>
         )}
       </div>

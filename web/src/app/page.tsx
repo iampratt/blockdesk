@@ -275,10 +275,20 @@ export default function BlockdeskApp() {
 
           <div className="flex shrink-0 items-center gap-2">
             <span
-              className="border border-warning/40 bg-warning/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-warning"
-              title="Built-in deterministic sample universe — connect Zerodha Kite / local Python API for live quotes"
+              className={`border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${
+                (universe as (UniversePayload & { liveCount?: number }) | null)?.liveCount
+                  ? "border-profit/40 bg-profit/10 text-profit"
+                  : "border-warning/40 bg-warning/10 text-warning"
+              }`}
+              title={
+                (universe as (UniversePayload & { sourceNote?: string }) | null)?.sourceNote ??
+                "Fetching live Yahoo Finance research feed"
+              }
             >
-              Sample · {clockUtc}
+              {(universe as (UniversePayload & { liveCount?: number }) | null)?.liveCount
+                ? `LIVE ${(universe as UniversePayload & { liveCount: number }).liveCount}/${universe?.totalCount ?? 127}`
+                : "LOADING"}{" "}
+              · {clockUtc}
             </span>
             <button
               type="button"

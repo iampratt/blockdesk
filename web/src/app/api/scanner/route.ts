@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { runDemoScanner } from "@/lib/engine";
+import { runLiveScanner } from "@/lib/liveData";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json(runDemoScanner());
+  return NextResponse.json(await runLiveScanner());
 }

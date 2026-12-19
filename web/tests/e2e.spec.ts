@@ -49,7 +49,7 @@ test.describe("blockdesk Order-Block Terminal E2E", () => {
 
     // Full Chart
     await page.getByRole("button", { name: "Full Chart" }).click();
-    await expect(page.getByText("OHLC DEMO FEED (NOT LIVE L2)")).toBeVisible();
+    await expect(page.getByText(/LIVE OHLC|SAMPLE FALLBACK/)).toBeVisible();
 
     // Journal & Settings
     await page.getByRole("button", { name: "Journal" }).click();

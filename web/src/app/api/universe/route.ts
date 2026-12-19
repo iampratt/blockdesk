@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { getUniversePayload, type SortMode } from "@/lib/universe";
+import { getLiveUniversePayload } from "@/lib/liveData";
+import type { SortMode } from "@/lib/universe";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -8,5 +11,6 @@ export async function GET(req: Request) {
   const side = searchParams.get("side") ?? "all";
   const sort = (searchParams.get("sort") as SortMode) ?? "MAX_GAINS";
   const q = searchParams.get("q") ?? "";
-  return NextResponse.json(getUniversePayload({ market, sector, side, sort, q }));
+  const payload = await getLiveUniversePayload({ market, sector, side, sort, q });
+  return NextResponse.json(payload);
 }
