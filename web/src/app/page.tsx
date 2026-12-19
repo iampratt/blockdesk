@@ -56,16 +56,17 @@ type TimeframeKey = "5m" | "15m" | "1h" | "1d";
 const NAV_ITEMS: Array<{
   key: ViewKey;
   label: string;
+  shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { key: "TERM", label: "Order Block Terminal", icon: LayoutGrid },
-  { key: "PICKS", label: "Best Setups Right Now", icon: Sparkles },
-  { key: "STRAT", label: `Strategy Vault (${TOTAL_STRATEGY_COUNT})`, icon: BookMarked },
-  { key: "CH", label: "Full Chart & News", icon: CandlestickChart },
-  { key: "EDGE", label: "Edge Report & Lab", icon: BarChart3 },
-  { key: "RSK", label: "Risk Meter & Sizing", icon: ShieldCheck },
-  { key: "JRN", label: "Journal", icon: BookOpen },
-  { key: "SET", label: "Settings", icon: Settings },
+  { key: "TERM", label: "Order Block Terminal", shortLabel: "Terminal", icon: LayoutGrid },
+  { key: "PICKS", label: "Best Setups Right Now", shortLabel: "Best Setups", icon: Sparkles },
+  { key: "STRAT", label: `Strategy Vault (${TOTAL_STRATEGY_COUNT})`, shortLabel: `Vault · ${TOTAL_STRATEGY_COUNT}`, icon: BookMarked },
+  { key: "CH", label: "Full Chart & News", shortLabel: "Chart", icon: CandlestickChart },
+  { key: "EDGE", label: "Edge Report & Lab", shortLabel: "Edge Lab", icon: BarChart3 },
+  { key: "RSK", label: "Risk Meter & Sizing", shortLabel: "Risk & Size", icon: ShieldCheck },
+  { key: "JRN", label: "Journal", shortLabel: "Journal", icon: BookOpen },
+  { key: "SET", label: "Settings", shortLabel: "Settings", icon: Settings },
 ];
 
 const MODE_TABS: Array<{ key: TradingMode; label: string }> = [
@@ -376,66 +377,87 @@ export default function BlockdeskApp() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-canvas text-fg">
-      {/* Slim Left Icon Nav Rail */}
-      <nav aria-label="Primary navigation" className="flex w-11 shrink-0 flex-col items-center justify-between border-r border-border-subtle bg-surface py-2.5 sm:w-[52px]">
-        <div className="flex flex-col items-center gap-1.5 sm:gap-2">
+      {/* Polished Left Navigation Rail — labeled on xl+, sleek icon rail on mobile/tablet */}
+      <nav aria-label="Primary navigation" className="flex w-13 shrink-0 flex-col justify-between border-r border-border-subtle bg-surface px-1.5 py-3 sm:w-14 xl:w-[196px] xl:px-2.5">
+        <div className="flex flex-col gap-1">
           <button
             type="button"
             onClick={() => setView("TERM")}
             title="blockdesk Home"
             aria-label="blockdesk Home"
-            className="mb-1.5 flex h-8 w-8 items-center justify-center rounded border border-profit/45 bg-profit/12 text-profit"
+            className="mb-3 flex h-9 items-center justify-center gap-2.5 rounded-lg border border-profit/35 bg-profit/10 px-2 text-profit transition-colors hover:bg-profit/15 xl:justify-start"
           >
-            <Activity className="h-4 w-4" />
+            <Activity className="h-4 w-4 shrink-0" />
+            <div className="hidden min-w-0 text-left xl:block">
+              <div className="font-mono text-xs font-bold tracking-tight text-fg">blockdesk</div>
+              <div className="text-[10px] font-medium text-profit/90">Paper Mode</div>
+            </div>
           </button>
-          {NAV_ITEMS.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setView(key)}
-              title={label}
-              aria-label={label}
-              aria-current={view === key ? "page" : undefined}
-              className={`flex h-8 w-8 items-center justify-center rounded border transition-colors ${
-                view === key
-                  ? "border-border-input bg-elevated text-profit"
-                  : "border-transparent text-fg-muted hover:bg-elevated/60 hover:text-fg-secondary"
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-            </button>
-          ))}
+
+          {NAV_ITEMS.map(({ key, label, shortLabel, icon: Icon }) => {
+            const active = view === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setView(key)}
+                title={label}
+                aria-label={label}
+                aria-current={active ? "page" : undefined}
+                className={`group relative flex h-9 items-center justify-center gap-2.5 rounded-lg px-2.5 text-[12.5px] font-medium transition-all xl:justify-start ${
+                  active
+                    ? "bg-elevated text-fg shadow-sm"
+                    : "text-fg-muted hover:bg-elevated/60 hover:text-fg-secondary"
+                }`}
+              >
+                {active && (
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-profit" />
+                )}
+                <Icon className={`h-4 w-4 shrink-0 ${active ? "text-profit" : "group-hover:text-fg"}`} />
+                <span className="hidden truncate xl:inline">{shortLabel}</span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex flex-col items-center gap-2">
-          <span
-            className={`animate-live-dot h-2 w-2 rounded-full ${
-              universe?.source === "LIVE" ? "bg-profit" : "bg-warning"
-            }`}
-            title={universe?.sourceNote ?? "Feed status"}
-          />
-          <button
-            type="button"
-            onClick={() => setTheme("light")}
-            title="Light Theme"
-            aria-label="Light theme"
-            className={`flex h-7 w-7 items-center justify-center rounded border ${
-              theme === "light" ? "border-border-input bg-elevated text-fg" : "border-transparent text-fg-muted hover:text-fg"
-            }`}
-          >
-            <Sun className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setTheme("dark")}
-            title="Dark Theme"
-            aria-label="Dark theme"
-            className={`flex h-7 w-7 items-center justify-center rounded border ${
-              theme === "dark" ? "border-border-input bg-elevated text-fg" : "border-transparent text-fg-muted hover:text-fg"
-            }`}
-          >
-            <Moon className="h-3.5 w-3.5" />
-          </button>
+        <div className="flex flex-col items-center gap-2 border-t border-border-subtle pt-3 xl:items-stretch">
+          <div className="flex items-center justify-center gap-2 px-1 xl:justify-start">
+            <span
+              className={`animate-live-dot h-2 w-2 shrink-0 rounded-full ${
+                universe?.source === "LIVE" ? "bg-profit" : "bg-warning"
+              }`}
+              title={universe?.sourceNote ?? "Feed status"}
+            />
+            <span className="hidden text-[11px] font-medium text-fg-secondary xl:inline">
+              {universe?.source === "LIVE" ? `${universe.liveCount} Live Feeds` : "Demo Fallback"}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-1 rounded-lg border border-border-subtle bg-canvas/70 p-0.5 xl:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setTheme("light")}
+              title="Light Theme"
+              aria-label="Light theme"
+              className={`flex h-7 items-center justify-center gap-1 rounded-md text-[11px] font-medium transition-colors ${
+                theme === "light" ? "bg-elevated text-fg shadow-sm" : "text-fg-muted hover:text-fg"
+              }`}
+            >
+              <Sun className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">Light</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme("dark")}
+              title="Dark Theme"
+              aria-label="Dark theme"
+              className={`flex h-7 items-center justify-center gap-1 rounded-md text-[11px] font-medium transition-colors ${
+                theme === "dark" ? "bg-elevated text-fg shadow-sm" : "text-fg-muted hover:text-fg"
+              }`}
+            >
+              <Moon className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">Dark</span>
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -483,12 +505,12 @@ export default function BlockdeskApp() {
 
         {/* Live Global Index Tape */}
         {universe?.indices && universe.indices.length > 0 && (
-          <div className="no-scrollbar flex h-6 shrink-0 items-center gap-4 overflow-x-auto border-b border-border-subtle bg-canvas px-3 font-mono text-[9.5px] tabular-nums">
+          <div className="no-scrollbar flex h-7 shrink-0 items-center gap-5 overflow-x-auto border-b border-border-subtle bg-canvas/90 px-4 font-mono text-[11px] tabular-nums">
             {universe.indices.map((idx) => (
               <div key={idx.symbol} className="flex shrink-0 items-center gap-1.5">
-                <span className="font-semibold text-fg-muted">{idx.label}</span>
+                <span className="font-sans text-[10.5px] font-medium text-fg-muted">{idx.label}</span>
                 <span className="text-fg">{fmtPx(idx.price, "")}</span>
-                <span className={idx.chgPct >= 0 ? "text-profit font-semibold" : "text-loss font-semibold"}>
+                <span className={`font-semibold ${idx.chgPct >= 0 ? "text-profit" : "text-loss"}`}>
                   {idx.chgPct >= 0 ? "+" : ""}
                   {idx.chgPct.toFixed(2)}%
                 </span>
@@ -501,20 +523,20 @@ export default function BlockdeskApp() {
           <div
             role="status"
             aria-live="polite"
-            className="flex items-center justify-between border-b border-destructive/40 bg-destructive/15 px-3 py-1 font-mono text-[11px] text-destructive"
+            className="flex items-center justify-between border-b border-destructive/40 bg-destructive/15 px-4 py-1.5 text-xs font-medium text-destructive"
           >
             <span>{notice}</span>
             <button type="button" onClick={() => setNotice(null)} className="underline">
-              dismiss
+              Dismiss
             </button>
           </div>
         )}
 
         {/* Mode Switcher Bar (Intraday / Interday / Long-Term / ETFs / Options / Crypto) */}
-        <div className="no-scrollbar flex h-8 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface/85 px-2.5 font-mono text-[10px]">
+        <div className="no-scrollbar flex h-10 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface/75 px-3 sm:px-4">
           <div className="flex shrink-0 items-center gap-1">
-            <span className="mr-1 shrink-0 whitespace-nowrap text-[9px] font-bold uppercase tracking-wider text-fg-muted">
-              MODE:
+            <span className="mr-1.5 shrink-0 whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">
+              Mode
             </span>
             {MODE_TABS.map((t) => (
               <button
@@ -524,10 +546,10 @@ export default function BlockdeskApp() {
                   setMode(t.key);
                   setSector("all");
                 }}
-                className={`shrink-0 whitespace-nowrap rounded-[2px] border px-2 py-[3px] text-[9.5px] font-semibold uppercase transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-all ${
                   mode === t.key
-                    ? "border-profit/60 bg-profit/15 text-profit"
-                    : "border-transparent text-fg-muted hover:border-border-subtle hover:text-fg"
+                    ? "bg-profit/15 text-profit ring-1 ring-profit/40"
+                    : "text-fg-muted hover:bg-elevated/60 hover:text-fg"
                 }`}
               >
                 {t.label}
@@ -538,32 +560,32 @@ export default function BlockdeskApp() {
             <button
               type="button"
               onClick={() => setView("PICKS")}
-              className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] border px-2 py-[3px] text-[9.5px] font-bold uppercase ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
                 view === "PICKS"
-                  ? "border-profit bg-profit/20 text-profit"
-                  : "border-profit/35 bg-profit/10 text-profit hover:bg-profit/20"
+                  ? "border-profit/60 bg-profit/18 text-profit"
+                  : "border-profit/30 bg-profit/8 text-profit hover:bg-profit/15"
               }`}
             >
-              <Sparkles className="h-3 w-3" />
+              <Sparkles className="h-3.5 w-3.5" />
               Best Setups Now
             </button>
             <button
               type="button"
               onClick={() => setView("STRAT")}
-              className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] border px-2 py-[3px] text-[9.5px] font-semibold uppercase ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
                 view === "STRAT"
-                  ? "border-buy bg-buy/20 text-buy"
-                  : "border-border-subtle bg-canvas text-fg-secondary hover:text-fg"
+                  ? "border-buy/60 bg-buy/18 text-buy"
+                  : "border-border-subtle bg-canvas/80 text-fg-secondary hover:border-border-input hover:text-fg"
               }`}
             >
-              <BookMarked className="h-3 w-3" />
-              Strategy Vault ({TOTAL_STRATEGY_COUNT})
+              <BookMarked className="h-3.5 w-3.5" />
+              Vault ({TOTAL_STRATEGY_COUNT})
             </button>
           </div>
         </div>
 
         {/* Active View Content */}
-        <main className="flex min-h-0 flex-1 overflow-hidden">
+        <main key={view} className="animate-view-in flex min-h-0 flex-1 overflow-hidden">
           <ErrorBoundary>
           {view === "TERM" && (
             <TerminalView
