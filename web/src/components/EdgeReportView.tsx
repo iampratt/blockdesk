@@ -44,14 +44,14 @@ function RuleChart({ rule }: { rule: RuleTrend }) {
       : "border-border-input bg-elevated text-fg-secondary";
 
   return (
-    <div className="flex flex-col border border-border-subtle bg-surface p-3">
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="truncate font-mono text-xs font-semibold text-fg">{rule.title}</span>
-        <span className={`shrink-0 border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase ${badgeClass}`}>
+    <div className="ob-card flex flex-col p-4">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <span className="truncate text-xs font-semibold text-fg">{rule.title}</span>
+        <span className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${badgeClass}`}>
           {rule.verdict}
         </span>
       </div>
-      <div className="mb-1.5 font-mono text-[10px] text-fg-muted">{rule.note}</div>
+      <div className="mb-2 text-[11px] text-fg-muted">{rule.note}</div>
       <svg viewBox={`0 0 ${w} ${h}`} className="h-24 w-full">
         <rect x={w * 0.65} y={6} width={w * 0.3} height={h - 14} fill="rgba(148,163,184,0.05)" />
         <line x1={18} y1={toY(50)} x2={w - 18} y2={toY(50)} stroke="rgba(148,163,184,0.14)" strokeDasharray="3 3" />

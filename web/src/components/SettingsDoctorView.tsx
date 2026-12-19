@@ -42,19 +42,19 @@ export function SettingsDoctorView({
   }, [apiBase]);
 
   return (
-    <div className="ob-stage-bg flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4 font-mono text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-border-subtle bg-surface p-3">
+    <div className="ob-stage-bg flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4 text-xs sm:p-5">
+      <div className="ob-card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
         <div>
-          <h2 className="text-sm font-bold text-fg">Settings, Safety Gates & System Doctor</h2>
-          <p className="mt-0.5 text-[10px] text-fg-muted">
-            Live diagnostics verifying market feeds, backend link, clock sanity, zero-cost policy, and hard safety gates.
+          <h2 className="text-base font-bold tracking-tight text-fg">Settings, Safety Gates &amp; System Doctor</h2>
+          <p className="mt-1 text-xs leading-relaxed text-fg-muted">
+            Live diagnostics verifying market feeds, backend link, clock sanity, zero-cost policy, and hard Gate G safety checks.
           </p>
         </div>
         <button
           type="button"
           onClick={runCheck}
           disabled={loading}
-          className="flex items-center gap-1.5 border border-border-input bg-elevated px-3 py-1.5 text-[10px] font-bold uppercase text-fg hover:bg-muted disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-lg border border-border-input bg-elevated px-3.5 py-2 text-xs font-semibold text-fg transition-colors hover:bg-muted disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Run Doctor Check
@@ -62,11 +62,11 @@ export function SettingsDoctorView({
       </div>
 
       {/* Live Diagnostics */}
-      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {(doctor?.checks ?? []).map((c) => (
           <div
             key={c.id}
-            className="flex items-start gap-2.5 border border-border-subtle bg-surface p-3"
+            className="ob-card flex items-start gap-3 p-4"
           >
             {c.status === "OK" ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-profit" />
@@ -77,9 +77,9 @@ export function SettingsDoctorView({
             )}
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-fg">{c.label}</span>
+                <span className="text-xs font-semibold text-fg">{c.label}</span>
                 <span
-                  className={`border px-1 text-[8px] font-bold uppercase ${
+                  className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                     c.status === "OK"
                       ? "border-profit/40 bg-profit/10 text-profit"
                       : c.status === "WARN"
@@ -90,14 +90,14 @@ export function SettingsDoctorView({
                   {c.status}
                 </span>
               </div>
-              <div className="mt-0.5 text-[10px] text-fg-secondary">{c.detail}</div>
+              <div className="mt-1 text-xs leading-relaxed text-fg-secondary">{c.detail}</div>
             </div>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div className="border border-border-subtle bg-surface p-3">
+        <div className="ob-card p-4">
           <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
             Current Feed Status
           </div>

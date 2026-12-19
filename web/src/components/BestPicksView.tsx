@@ -65,39 +65,39 @@ export function BestPicksView({
   });
 
   return (
-    <div className="ob-stage-bg flex h-full flex-col gap-3 overflow-y-auto p-3.5">
+    <div className="ob-stage-bg flex h-full flex-col gap-4 overflow-y-auto p-4 sm:p-5">
       {/* Header + Mode Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-border-subtle bg-surface/95 p-3">
+      <div className="ob-card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Sparkles className="h-4 w-4 text-profit" />
-            <h2 className="font-mono text-sm font-bold text-fg">
+            <h2 className="text-base font-bold tracking-tight text-fg">
               Best Setups Right Now · {MODE_OPTIONS.find((m) => m.key === effectiveMode)?.label}
             </h2>
             {data && (
               <span
-                className={`border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
+                className={`rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase ${
                   data.source === "LIVE"
-                    ? "border-profit/45 bg-profit/12 text-profit"
-                    : "border-warning/45 bg-warning/10 text-warning"
+                    ? "border-profit/40 bg-profit/12 text-profit"
+                    : "border-warning/40 bg-warning/10 text-warning"
                 }`}
               >
                 {data.source} · {data.symbolsScanned} syms · {data.timeframe}
               </span>
             )}
           </div>
-          <p className="mt-0.5 font-mono text-[10.5px] text-fg-muted">
-            Ranks live instruments by regime-matched strategy expectancy (net of market fees). Research & decision support only · Past results do not predict future outcomes.
+          <p className="mt-1 text-xs leading-relaxed text-fg-muted">
+            Ranks live instruments by regime-matched strategy expectancy (net of market fees). Research &amp; decision support only · Past results do not predict future outcomes.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border-subtle bg-canvas/80 p-1">
           {MODE_OPTIONS.map((opt) => (
             <button
               key={opt.key}
               type="button"
               onClick={() => onChangeMode(opt.key)}
-              className={`border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase transition-colors ${
+              className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-all ${
                 effectiveMode === opt.key
                   ? "border-profit bg-profit/15 text-profit"
                   : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
