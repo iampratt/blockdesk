@@ -139,18 +139,34 @@ function MiniObChart({
 
   const gradId = `mc-${row.ticker.replace(/[^a-zA-Z0-9]/g, "")}-${large ? "L" : "S"}-${height}`;
 
-  const pillTag = (label: string, val: number, color: string, bg: string) => {
-    const y = Math.max(6, Math.min(height - 6, toY(val)));
-    return (
-      <g key={label}>
-        <line x1={plotW - 2} y1={y} x2={plotW + 2} y2={y} stroke={color} strokeWidth="0.8" />
-        <rect x={plotW + 2} y={y - 5.5} width={rightPad - 3} height={11} rx={1.5} fill={bg} stroke={color} strokeOpacity="0.65" strokeWidth="0.6" />
-        <text x={plotW + 4.5} y={y + 2.6} fill={color} fontSize="5.8" fontWeight="700" fontFamily="JetBrains Mono, monospace">
-          {label} {fmtPx(val, "").slice(0, 6)}
-        </text>
-      </g>
-    );
-  };
+  const pillItems = (() => {
+    const raw = [
+      { label: "R2", val: row.r2, color: "var(--profit)", bg: "rgba(10,20,16,0.92)" },
+      { label: "R1", val: row.r1, color: "var(--profit)", bg: "rgba(10,20,16,0.92)" },
+      { label: "Z", val: zMid, color: "var(--warning)", bg: "rgba(22,17,8,0.94)" },
+      { label: "S1", val: row.s1, color: "var(--loss)", bg: "rgba(24,10,14,0.92)" },
+    ].map((p) => ({ ...p, y: Math.max(6, Math.min(height - 6, toY(p.val))) }));
+    raw.sort((a, b) => a.y - b.y);
+    const minGap = 11.5;
+    for (let i = 1; i < raw.length; i++) {
+      if (raw[i].y - raw[i - 1].y < minGap) raw[i].y = raw[i - 1].y + minGap;
+    }
+    const overflow = raw[raw.length - 1].y - (height - 6);
+    if (overflow > 0) {
+      for (const p of raw) p.y -= overflow;
+    }
+    return raw.map((p) => ({ ...p, y: Math.max(6, Math.min(height - 6, p.y)) }));
+  })();
+
+  const pillTag = (p: { label: string; val: number; color: string; bg: string; y: number }) => (
+    <g key={p.label}>
+      <line x1={plotW - 2} y1={Math.max(4, Math.min(height - 4, toY(p.val)))} x2={plotW + 2} y2={p.y} stroke={p.color} strokeWidth="0.7" opacity="0.8" />
+      <rect x={plotW + 2} y={p.y - 5.2} width={rightPad - 3} height={10.4} rx={1.5} fill={p.bg} stroke={p.color} strokeOpacity="0.65" strokeWidth="0.6" />
+      <text x={plotW + 4.2} y={p.y + 2.4} fill={p.color} fontSize="5.6" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+        {p.label} {fmtPx(p.val, "").slice(0, 6)}
+      </text>
+    </g>
+  );
 
   return (
     <svg viewBox={`0 0 ${w} ${height}`} className="h-full w-full overflow-visible">
@@ -231,15 +247,8 @@ function MiniObChart({
       {/* Current LTP dot */}
       <circle cx={plotW - 2} cy={toY(row.ltp)} r="2.6" fill="var(--fg-primary)" stroke={accent} strokeWidth="1.2" />
 
-      {/* Right axis pills */}
-      {showPills && (
-        <>
-          {pillTag("R2", row.r2, "var(--profit)", "rgba(10,20,16,0.9)")}
-          {pillTag("R1", row.r1, "var(--profit)", "rgba(10,20,16,0.9)")}
-          {pillTag("Z", zMid, "var(--warning)", "rgba(22,17,8,0.92)")}
-          {pillTag("S1", row.s1, "var(--loss)", "rgba(24,10,14,0.9)")}
-        </>
-      )}
+      {/* Right axis pills (de-overlapped) */}
+      {showPills && pillItems.map(pillTag)}
     </svg>
   );
 }

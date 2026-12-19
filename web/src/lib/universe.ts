@@ -1,4 +1,6 @@
 export type MarketId = "india" | "us" | "crypto";
+export type AssetClass = "stock" | "etf" | "crypto";
+export type TradingMode = "all" | "intraday" | "interday" | "longterm" | "etf" | "options" | "crypto";
 export type SortMode = "MAX_GAINS" | "SETUP_SCORE" | "FLOW_SCORE";
 export type ObStatus = "IN_ZONE" | "RETESTED_HELD" | "UNTESTED";
 export type DataTier = "LIVE" | "CACHED" | "SAMPLE";
@@ -25,6 +27,8 @@ export interface StockFlowRow {
   name: string;
   market: MarketId;
   sector: string;
+  assetClass?: AssetClass;
+  optionsLiquid?: boolean;
   currency: "₹" | "$";
   isLive: boolean;
   dataTier: DataTier;
@@ -106,6 +110,8 @@ interface SeedItem {
   sector: string;
   market: MarketId;
   base: number;
+  assetClass?: AssetClass;
+  optionsLiquid?: boolean;
 }
 
 const RAW_UNIVERSE: SeedItem[] = [
@@ -225,9 +231,21 @@ const RAW_UNIVERSE: SeedItem[] = [
   { ticker: "TSLA", name: "Tesla Inc", sector: "US Auto", market: "us", base: 432.9 },
   { ticker: "AMD", name: "Advanced Micro Devices", sector: "US Tech", market: "us", base: 134.7 },
   { ticker: "PLTR", name: "Palantir Tech", sector: "US Tech", market: "us", base: 79.4 },
-  { ticker: "SPY", name: "SPDR S&P 500 ETF", sector: "US Index", market: "us", base: 604.2 },
-  { ticker: "QQQ", name: "Invesco QQQ Trust", sector: "US Index", market: "us", base: 526.8 },
-  { ticker: "JPM", name: "JPMorgan Chase", sector: "US Bank", market: "us", base: 244.5 },
+  { ticker: "SPY", name: "SPDR S&P 500 ETF", sector: "US ETF", market: "us", base: 604.2, assetClass: "etf", optionsLiquid: true },
+  { ticker: "QQQ", name: "Invesco QQQ Trust", sector: "US ETF", market: "us", base: 526.8, assetClass: "etf", optionsLiquid: true },
+  { ticker: "IWM", name: "iShares Russell 2000 ETF", sector: "US ETF", market: "us", base: 224.5, assetClass: "etf", optionsLiquid: true },
+  { ticker: "XLK", name: "Technology Select Sector ETF", sector: "US ETF", market: "us", base: 236.0, assetClass: "etf", optionsLiquid: true },
+  { ticker: "XLF", name: "Financial Select Sector ETF", sector: "US ETF", market: "us", base: 48.5, assetClass: "etf", optionsLiquid: true },
+  { ticker: "XLE", name: "Energy Select Sector ETF", sector: "US ETF", market: "us", base: 88.0, assetClass: "etf", optionsLiquid: true },
+  { ticker: "TLT", name: "iShares 20+ Yr Treasury Bond", sector: "Bonds ETF", market: "us", base: 90.2, assetClass: "etf", optionsLiquid: true },
+  { ticker: "GLD", name: "SPDR Gold Shares ETF", sector: "Gold ETF", market: "us", base: 244.0, assetClass: "etf", optionsLiquid: true },
+  { ticker: "SMH", name: "VanEck Semiconductor ETF", sector: "US ETF", market: "us", base: 248.0, assetClass: "etf", optionsLiquid: true },
+  { ticker: "NIFTYBEES", name: "Nippon India Nifty 50 ETF", sector: "IN ETF", market: "india", base: 268.0, assetClass: "etf" },
+  { ticker: "BANKBEES", name: "Nippon India Bank ETF", sector: "IN ETF", market: "india", base: 540.0, assetClass: "etf" },
+  { ticker: "JUNIORBEES", name: "Nippon India Nifty Next 50", sector: "IN ETF", market: "india", base: 685.0, assetClass: "etf" },
+  { ticker: "GOLDBEES", name: "Nippon India Gold ETF", sector: "Gold ETF", market: "india", base: 65.0, assetClass: "etf" },
+  { ticker: "ITBEES", name: "Nippon India IT ETF", sector: "IN ETF", market: "india", base: 44.0, assetClass: "etf" },
+  { ticker: "JPM", name: "JPMorgan Chase", sector: "US Bank", market: "us", base: 244.5, optionsLiquid: true },
   // Crypto (10)
   { ticker: "BTCUSDT", name: "Bitcoin / USDT", sector: "Crypto L1", market: "crypto", base: 96420 },
   { ticker: "ETHUSDT", name: "Ethereum / USDT", sector: "Crypto L1", market: "crypto", base: 3480 },
@@ -340,6 +358,8 @@ function buildRow(item: SeedItem): StockFlowRow {
     name: item.name,
     market: item.market,
     sector: item.sector,
+    assetClass: item.assetClass ?? (item.market === "crypto" ? "crypto" : "stock"),
+    optionsLiquid: Boolean(item.optionsLiquid),
     currency,
     ltp,
     chgPct,

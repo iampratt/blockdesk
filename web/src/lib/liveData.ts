@@ -362,11 +362,12 @@ function deriveLiveMetricsFromCandles(row: StockFlowRow, candles: Candle[]): Sto
 }
 
 async function fetchLiveQuotesMap(rows: StockFlowRow[]): Promise<{ updated: number; liveRows: StockFlowRow[] }> {
-  // Prioritize balanced coverage across India NSE, US, and Crypto (up to 72 live fetches)
-  const india = rows.filter((r) => r.market === "india").slice(0, 44);
-  const us = rows.filter((r) => r.market === "us").slice(0, 16);
+  // Prioritize balanced coverage across India NSE, US, ETFs, and Crypto (up to 84 live fetches)
+  const etfs = rows.filter((r) => r.assetClass === "etf");
+  const india = rows.filter((r) => r.market === "india" && r.assetClass !== "etf").slice(0, 42);
+  const us = rows.filter((r) => r.market === "us" && r.assetClass !== "etf").slice(0, 16);
   const crypto = rows.filter((r) => r.market === "crypto").slice(0, 12);
-  const targets = [...india, ...us, ...crypto];
+  const targets = [...etfs, ...india, ...us, ...crypto];
 
   const bySymbol = new Map<string, StockFlowRow>();
   for (const r of rows) bySymbol.set(r.symbol, r);
@@ -401,6 +402,7 @@ export interface LiveUniverseResponse extends UniversePayload {
 
 export async function getLiveUniversePayload(opts?: {
   market?: string;
+  mode?: string;
   sector?: string;
   side?: string;
   sort?: SortMode;
@@ -435,7 +437,16 @@ export async function getLiveUniversePayload(opts?: {
   }
 
   const marketFilter = opts?.market && opts.market !== "all" ? opts.market : null;
-  const scoped = marketFilter ? basePayload.rows.filter((r) => r.market === marketFilter) : basePayload.rows;
+  let scoped = marketFilter ? basePayload.rows.filter((r) => r.market === marketFilter) : basePayload.rows;
+  const modeFilter = opts?.mode && opts.mode !== "all" ? opts.mode : null;
+  if (modeFilter === "etf") {
+    scoped = scoped.filter((r) => r.assetClass === "etf");
+  } else if (modeFilter === "crypto") {
+    scoped = scoped.filter((r) => r.market === "crypto");
+  } else if (modeFilter === "options") {
+    const optTickers = new Set(["SPY", "QQQ", "IWM", "XLK", "XLF", "XLE", "TLT", "GLD", "SMH", "NVDA", "AAPL", "MSFT", "META", "AMZN", "GOOGL", "TSLA", "AMD", "PLTR", "JPM", "RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "SBIN", "AXISBANK", "TATAMOTORS", "BAJFINANCE", "MARUTI", "LT"]);
+    scoped = scoped.filter((r) => r.optionsLiquid || optTickers.has(r.ticker));
+  }
 
   // Prefer live rows when live data is available so fake demo rows NEVER pollute top hero cards
   const hasLiveInScope = scoped.some((r) => r.isLive);

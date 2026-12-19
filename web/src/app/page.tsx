@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   BarChart3,
+  BookMarked,
   BookOpen,
   CandlestickChart,
   ExternalLink,
@@ -15,19 +16,22 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Sparkles,
   Sun,
 } from "lucide-react";
+import { BestPicksView } from "@/components/BestPicksView";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
 import { EdgeReportView } from "@/components/EdgeReportView";
 import { RiskMeterPanel } from "@/components/RiskMeterPanel";
+import { StrategyVaultView } from "@/components/StrategyVaultView";
 import { TerminalView } from "@/components/TerminalView";
 import { fmtPx } from "@/lib/format";
 import type { ChartPayload, NewsItem } from "@/lib/types";
-import type { SortMode, UniversePayload } from "@/lib/universe";
+import type { SortMode, TradingMode, UniversePayload } from "@/lib/universe";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 
-type ViewKey = "TERM" | "CH" | "EDGE" | "RSK" | "JRN" | "SET";
+type ViewKey = "TERM" | "PICKS" | "STRAT" | "CH" | "EDGE" | "RSK" | "JRN" | "SET";
 type TimeframeKey = "5m" | "15m" | "1h" | "1d";
 
 const NAV_ITEMS: Array<{
@@ -36,6 +40,8 @@ const NAV_ITEMS: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { key: "TERM", label: "Order Block Terminal", icon: LayoutGrid },
+  { key: "PICKS", label: "Best Setups Right Now", icon: Sparkles },
+  { key: "STRAT", label: "Strategy Vault (18)", icon: BookMarked },
   { key: "CH", label: "Full Chart & News", icon: CandlestickChart },
   { key: "EDGE", label: "Edge Report & Lab", icon: BarChart3 },
   { key: "RSK", label: "Risk Meter & Sizing", icon: ShieldCheck },
@@ -43,10 +49,21 @@ const NAV_ITEMS: Array<{
   { key: "SET", label: "Settings", icon: Settings },
 ];
 
+const MODE_TABS: Array<{ key: TradingMode; label: string }> = [
+  { key: "all", label: "All Modes" },
+  { key: "intraday", label: "Intraday" },
+  { key: "interday", label: "Interday" },
+  { key: "longterm", label: "Long-Term" },
+  { key: "etf", label: "ETFs" },
+  { key: "options", label: "Options" },
+  { key: "crypto", label: "Crypto" },
+];
+
 export default function BlockdeskApp() {
   const [view, setView] = useState<ViewKey>("TERM");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [market, setMarket] = useState<"all" | "india" | "us" | "crypto">("all");
+  const [mode, setMode] = useState<TradingMode>("all");
   const [sector, setSector] = useState("all");
   const [sideFilter, setSideFilter] = useState<"all" | "bull" | "bear">("all");
   const [sortMode, setSortMode] = useState<SortMode>("MAX_GAINS");
@@ -103,6 +120,7 @@ export default function BlockdeskApp() {
       try {
         const params = new URLSearchParams({
           market,
+          mode,
           sector,
           side: sideFilter,
           sort: sortMode,
@@ -115,7 +133,7 @@ export default function BlockdeskApp() {
         if (force) setRefreshing(false);
       }
     },
-    [market, sector, sideFilter, sortMode, search]
+    [market, mode, sector, sideFilter, sortMode, search]
   );
 
   useEffect(() => {
@@ -413,6 +431,56 @@ export default function BlockdeskApp() {
           </div>
         )}
 
+        {/* Mode Switcher Bar (Intraday / Interday / Long-Term / ETFs / Options / Crypto) */}
+        <div className="flex h-7 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface/80 px-2.5 font-mono text-[10px]">
+          <div className="flex items-center gap-1">
+            <span className="mr-1 text-[9px] font-bold uppercase tracking-wider text-fg-muted">MODE:</span>
+            {MODE_TABS.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => {
+                  setMode(t.key);
+                  setSector("all");
+                }}
+                className={`rounded-[2px] border px-2 py-[2px] text-[9.5px] font-semibold uppercase transition-colors ${
+                  mode === t.key
+                    ? "border-profit/60 bg-profit/15 text-profit"
+                    : "border-transparent text-fg-muted hover:border-border-subtle hover:text-fg"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setView("PICKS")}
+              className={`flex items-center gap-1 rounded-[2px] border px-2 py-[2px] text-[9.5px] font-bold uppercase ${
+                view === "PICKS"
+                  ? "border-profit bg-profit/20 text-profit"
+                  : "border-profit/35 bg-profit/10 text-profit hover:bg-profit/20"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" />
+              Best Setups Now
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("STRAT")}
+              className={`flex items-center gap-1 rounded-[2px] border px-2 py-[2px] text-[9.5px] font-semibold uppercase ${
+                view === "STRAT"
+                  ? "border-buy bg-buy/20 text-buy"
+                  : "border-border-subtle bg-canvas text-fg-secondary hover:text-fg"
+              }`}
+            >
+              <BookMarked className="h-3 w-3" />
+              Strategy Vault (18)
+            </button>
+          </div>
+        </div>
+
         {/* Active View Content */}
         <main className="flex min-h-0 flex-1 overflow-hidden">
           {view === "TERM" && (
@@ -427,6 +495,31 @@ export default function BlockdeskApp() {
                 setView("CH");
               }}
               onOpenRisk={() => setView("RSK")}
+            />
+          )}
+
+          {view === "PICKS" && (
+            <BestPicksView
+              mode={mode}
+              market={market}
+              apiBase={API}
+              onChangeMode={setMode}
+              onOpenChart={(sym) => {
+                setActiveSymbol(sym);
+                setView("CH");
+              }}
+              onOpenRisk={() => setView("RSK")}
+              onOpenVault={() => setView("STRAT")}
+            />
+          )}
+
+          {view === "STRAT" && (
+            <StrategyVaultView
+              mode={mode}
+              market={market}
+              apiBase={API}
+              onChangeMode={setMode}
+              onOpenPicks={() => setView("PICKS")}
             />
           )}
 
