@@ -14,7 +14,7 @@ import { ChartWorkspace } from "@/components/ChartWorkspace";
 import { RiskMeterPanel } from "@/components/RiskMeterPanel";
 import type { BacktestMetrics, ChartPayload, ScanMatch } from "@/lib/types";
 
-const API = "http://127.0.0.1:8000";
+const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 type TabKey = "CH" | "SC" | "BT" | "JRN" | "RSK";
 

@@ -62,7 +62,7 @@ test.describe("blockdesk full-stack E2E", () => {
     await expect(page.getByText("OHLC DEMO FEED (NOT LIVE L2)")).toBeVisible();
 
     // Ensure clean breaker first
-    await page.request.post("http://127.0.0.1:8000/api/risk/reset-breaker");
+    await page.request.post("/api/risk/reset-breaker");
 
     // Verify pure helper UI: Position Sizing Helper present, NO Buy/Sell order buttons
     await expect(page.getByText("Position Sizing Helper")).toBeVisible();
@@ -76,6 +76,6 @@ test.describe("blockdesk full-stack E2E", () => {
     await expect(page.getByText(/EMERGENCY FREEZE/)).toBeVisible();
 
     // Reset breaker cleanly after test
-    await page.request.post("http://127.0.0.1:8000/api/risk/reset-breaker");
+    await page.request.post("/api/risk/reset-breaker");
   });
 });

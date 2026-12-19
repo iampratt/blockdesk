@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import type { RiskMeterResponse } from "@/lib/types";
 
-const API = "http://127.0.0.1:8000";
+const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 interface Props {
   onApplyRiskPct?: (pct: number) => void;
