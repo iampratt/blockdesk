@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #0b0e13;
+  --bg-surface: #11161f;
+  --bg-elevated: #171d28;
+  --bg-muted: #1d2432;
+  --fg-primary: #eef2f7;
+  --fg-secondary: #9aa7b8;
+  --fg-muted: #6f7c8e;
+  --border-subtle: rgba(255, 255, 255, 0.085);
+  --border-input: rgba(255, 255, 255, 0.22);
+
+  /* Semantic trading colors — strictly separated roles (OpenAlgo design standard) */
+  --profit: #2fd08a;
+  --loss: #f06464;
+  --buy: #4aa3ff;
+  --sell: #f59e42;
+  --warning: #eab308;
+  --destructive: #ef4444;
+  --accent-primary: #e8edf4;
+  --accent-primary-fg: #0b0e13;
+  --chart-ema: #7aa2f7;
+  --chart-vwap: #e0af68;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-muted: var(--bg-muted);
+  --color-fg: var(--fg-primary);
+  --color-fg-secondary: var(--fg-secondary);
+  --color-fg-muted: var(--fg-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-input: var(--border-input);
+  --color-profit: var(--profit);
+  --color-loss: var(--loss);
+  --color-buy: var(--buy);
+  --color-sell: var(--sell);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --font-sans: var(--font-ibm-plex), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--fg-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Precision hairline range slider for Risk Meter */
+input[type="range"].risk-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: var(--bg-muted);
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  outline: none;
+}
+
+input[type="range"].risk-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--fg-primary);
+  border: 2px solid var(--bg-canvas);
+  cursor: pointer;
+}
