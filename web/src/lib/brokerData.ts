@@ -80,6 +80,8 @@ export const IPO_CALENDAR: IpoItem[] = [
   { name: "MicroPrecision Robotics", board: "SME", status: "OPEN", priceBand: "₹122–₹128", lotSize: 1000, issueSizeCr: 64, subTimes: "28.5×", gmpIndicative: "+₹34 (+27%)", dates: "18–20 Dec" },
   { name: "Horizon Logistics Grid", board: "Mainboard", status: "UPCOMING", priceBand: "₹210–₹222", lotSize: 67, issueSizeCr: 940, subTimes: "—", gmpIndicative: "TBD", dates: "29–31 Dec" },
   { name: "CloudStack Fintech", board: "Mainboard", status: "LISTED", priceBand: "₹450", lotSize: 33, issueSizeCr: 1620, subTimes: "42.1×", gmpIndicative: "Listed +24%", dates: "Listed 12 Dec" },
+  { name: "Deccan BioPharma", board: "Mainboard", status: "UPCOMING", priceBand: "₹880–₹925", lotSize: 16, issueSizeCr: 3100, subTimes: "—", gmpIndicative: "+₹110 (+12%)", dates: "02–05 Jan" },
+  { name: "SolarEdge Components", board: "SME", status: "LISTED", priceBand: "₹180", lotSize: 800, issueSizeCr: 48, subTimes: "61.8×", gmpIndicative: "Listed +38%", dates: "Listed 09 Dec" },
 ];
 
 export interface BondItem {
@@ -103,6 +105,8 @@ export const BONDS_AND_SGB: BondItem[] = [
   { name: "REC Ltd Tax-Free / Infra Bond", type: "Corporate AAA", couponPct: 7.62, ytmPct: 7.48, maturity: "Oct 2030", rating: "CRISIL AAA", minInvest: "₹1,000", payout: "Annual" },
   { name: "PFC Ltd Secured NCD", type: "Corporate AAA", couponPct: 7.75, ytmPct: 7.62, maturity: "Jan 2031", rating: "ICRA AAA", minInvest: "₹10,000", payout: "Annual" },
   { name: "HDFC Bank Tier-II Bond", type: "Corporate AAA", couponPct: 7.45, ytmPct: 7.34, maturity: "Sep 2032", rating: "CARE AAA", minInvest: "₹1,00,000", payout: "Annual" },
+  { name: "NABARD Green Bond 2029", type: "Corporate AAA", couponPct: 7.52, ytmPct: 7.41, maturity: "Nov 2029", rating: "CRISIL AAA", minInvest: "₹10,000", payout: "Annual" },
+  { name: "7.26% GS 2032 Benchmark", type: "G-Sec", couponPct: 7.26, ytmPct: 6.79, maturity: "Aug 2032", rating: "Sovereign", minInvest: "₹10,000", payout: "Semi-Annual" },
 ];
 
 export interface CommodityFxItem {
@@ -126,4 +130,6 @@ export const COMMODITIES_AND_FX: CommodityFxItem[] = [
   { symbol: "EURINR", name: "Euro / INR", segment: "Currency CDS", price: "89.1425", chgPct: -0.18, lotSize: "€1,000", expiry: "28 Jan", marginProxy: "~₹2,850" },
   { symbol: "GBPINR", name: "British Pound / INR", segment: "Currency CDS", price: "107.4850", chgPct: 0.24, lotSize: "£1,000", expiry: "28 Jan", marginProxy: "~₹3,400" },
   { symbol: "JPYINR", name: "Japanese Yen / INR", segment: "Currency CDS", price: "54.9200", chgPct: -0.42, lotSize: "¥100,000", expiry: "28 Jan", marginProxy: "~₹2,600" },
+  { symbol: "ZINC", name: "Zinc Futures", segment: "MCX Commodity", price: "₹286.2", chgPct: 0.48, lotSize: "5000 kg", expiry: "31 Jan", marginProxy: "~₹1,18,000" },
+  { symbol: "ALUMINIUM", name: "Aluminium Futures", segment: "MCX Commodity", price: "₹244.8", chgPct: -0.31, lotSize: "5000 kg", expiry: "31 Jan", marginProxy: "~₹96,000" },
 ];

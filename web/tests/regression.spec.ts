@@ -101,5 +101,11 @@ test.describe("blockdesk regression suite (Loops 1-5 + hardening)", () => {
     await expect(page.getByText("Expiry Payoff Preview")).toBeVisible();
     await expect(page.getByText("PCR (OI)")).toBeVisible();
     await expect(page.getByText("Max Pain")).toBeVisible();
+
+    await page.getByRole("button", { name: "IPOs, Bonds & MCX/FX" }).click();
+    await page.getByRole("button", { name: "Bonds & SGBs" }).click();
+    await expect(page.getByText("Post-Tax AAA Yield Estimator")).toBeVisible();
+    await page.getByRole("button", { name: "Commodities & FX" }).click();
+    await expect(page.getByText("GOLDM")).toBeVisible();
   });
 });
