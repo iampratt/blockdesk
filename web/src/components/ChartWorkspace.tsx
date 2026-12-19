@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ColorType,
   CrosshairMode,
@@ -8,6 +8,7 @@ import {
   type IChartApi,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
 import { fmtCompact, fmtPx } from "@/lib/format";
 import type { ChartPayload } from "@/lib/types";
 
@@ -28,16 +29,80 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
 
+  // Interactive Bar Replay state (zero look-ahead)
+  const totalBars = data?.candles.length ?? 0;
+  const [replayIdx, setReplayIdx] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [showZonesTable, setShowZonesTable] = useState(true);
+
+  useEffect(() => {
+    setReplayIdx(null);
+    setPlaying(false);
+  }, [data?.symbol, data?.timeframe]);
+
+  useEffect(() => {
+    if (!playing || replayIdx === null || totalBars === 0) return;
+    const id = setInterval(() => {
+      setReplayIdx((prev) => {
+        if (prev === null || prev >= totalBars - 1) {
+          setPlaying(false);
+          return totalBars - 1;
+        }
+        return prev + 1;
+      });
+    }, 350);
+    return () => clearInterval(id);
+  }, [playing, replayIdx, totalBars]);
+
+  // Keyboard shortcuts during replay (Space play/pause, Left/Right step)
+  useEffect(() => {
+    if (replayIdx === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (e.key === " ") {
+        e.preventDefault();
+        setPlaying((p) => !p);
+      } else if (e.key === "ArrowRight") {
+        setReplayIdx((prev) => (prev === null ? null : Math.min(totalBars - 1, prev + 1)));
+      } else if (e.key === "ArrowLeft") {
+        setReplayIdx((prev) => (prev === null ? null : Math.max(10, prev - 1)));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [replayIdx, totalBars]);
+
+  const visibleCandles = useMemo(() => {
+    if (!data) return [];
+    if (replayIdx === null) return data.candles;
+    return data.candles.slice(0, Math.max(5, Math.min(data.candles.length, replayIdx + 1)));
+  }, [data, replayIdx]);
+
+  const lastVisibleTime = visibleCandles[visibleCandles.length - 1]?.time ?? Infinity;
+
+  const visibleZones = useMemo(() => {
+    if (!data) return [];
+    return data.smc_zones.filter((z) => z.confirmed_at_time <= lastVisibleTime);
+  }, [data, lastVisibleTime]);
+
+  const activeObsAndFvgs = useMemo(
+    () =>
+      visibleZones
+        .filter((z) => !z.mitigated && (z.zone_type.includes("ob") || z.zone_type.includes("fvg")))
+        .slice(-6),
+    [visibleZones]
+  );
+
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || !data) return;
+    if (!el || !data || visibleCandles.length === 0) return;
 
     const bg = readToken("--bg-canvas", "#04060a");
-    const fg = readToken("--fg-secondary", "#9aa8bd");
-    const border = "rgba(148,163,184,0.1)";
+    const fg = readToken("--fg-secondary", "#a8b7cc");
+    const border = "rgba(148,163,184,0.12)";
     const profit = readToken("--profit", "#19e58c");
-    const loss = readToken("--loss", "#ff3b5c");
-    const emaColor = readToken("--chart-ema", "#6fa3ff");
+    const loss = readToken("--loss", "#ff4766");
+    const emaColor = readToken("--chart-ema", "#73a8ff");
     const vwapColor = readToken("--warning", "#ffb020");
 
     const chart = createChart(el, {
@@ -67,7 +132,7 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
       wickDownColor: loss,
     });
     series.setData(
-      data.candles.map((c) => ({
+      visibleCandles.map((c) => ({
         time: c.time as UTCTimestamp,
         open: c.open,
         high: c.high,
@@ -76,7 +141,6 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
       }))
     );
 
-    // Real Volume Histogram overlaid on bottom 22%
     const volSeries = chart.addHistogramSeries({
       priceFormat: { type: "volume" },
       priceScaleId: "",
@@ -87,10 +151,10 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
       scaleMargins: { top: 0.78, bottom: 0 },
     });
     volSeries.setData(
-      data.candles.map((c) => ({
+      visibleCandles.map((c) => ({
         time: c.time as UTCTimestamp,
         value: c.volume,
-        color: c.close >= c.open ? "rgba(25,229,140,0.3)" : "rgba(255,59,92,0.3)",
+        color: c.close >= c.open ? "rgba(25,229,140,0.3)" : "rgba(255,71,102,0.3)",
       }))
     );
 
@@ -101,7 +165,7 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
         priceLineVisible: false,
         title: "EMA20",
       });
-      emaLine.setData(data.candles.map((c) => ({ time: c.time as UTCTimestamp, value: c.ema20 })));
+      emaLine.setData(visibleCandles.map((c) => ({ time: c.time as UTCTimestamp, value: c.ema20 })));
     }
     if (showVwap) {
       const vwapLine = chart.addLineSeries({
@@ -111,9 +175,9 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
         priceLineVisible: false,
         title: "VWAP",
       });
-      vwapLine.setData(data.candles.map((c) => ({ time: c.time as UTCTimestamp, value: c.vwap })));
+      vwapLine.setData(visibleCandles.map((c) => ({ time: c.time as UTCTimestamp, value: c.vwap })));
     }
-    if (data.stats) {
+    if (data.stats && replayIdx === null) {
       series.createPriceLine({
         price: data.stats.pdh,
         color: "rgba(25,229,140,0.45)",
@@ -124,7 +188,7 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
       });
       series.createPriceLine({
         price: data.stats.pdl,
-        color: "rgba(255,59,92,0.45)",
+        color: "rgba(255,71,102,0.45)",
         lineWidth: 1,
         lineStyle: 3,
         axisLabelVisible: true,
@@ -132,20 +196,15 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
       });
     }
     if (showSmc) {
-      const activeZones = data.smc_zones
-        .filter((z) => !z.mitigated && (z.zone_type.includes("ob") || z.zone_type.includes("fvg")))
-        .slice(-6);
-      for (const z of activeZones) {
-        const isBull = z.direction === 1;
-        const zoneColor = isBull ? profit : loss;
-        // Draw BOTH top and bottom boundaries of each OB / FVG zone
+      for (const z of activeObsAndFvgs) {
+        const zoneColor = z.direction === 1 ? profit : loss;
         series.createPriceLine({
           price: z.top,
           color: zoneColor,
           lineWidth: 1,
           lineStyle: z.zone_type.includes("fvg") ? 2 : 0,
           axisLabelVisible: true,
-          title: `${z.zone_type.replace("_", " ").toUpperCase()} HI`,
+          title: `${z.zone_type.replace("_", " ").toUpperCase()}`,
         });
         series.createPriceLine({
           price: z.bottom,
@@ -153,10 +212,9 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
           lineWidth: 1,
           lineStyle: 2,
           axisLabelVisible: false,
-          title: `${z.zone_type.replace("_", " ").toUpperCase()} LO`,
         });
       }
-      const markers = data.smc_zones
+      const markers = visibleZones
         .filter((z) => z.zone_type === "bos" || z.zone_type === "choch")
         .slice(-10)
         .map((z) => ({
@@ -187,40 +245,149 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
       chart.remove();
       chartRef.current = null;
     };
-  }, [data, showEma, showVwap, showSmc]);
+  }, [data, visibleCandles, visibleZones, activeObsAndFvgs, showEma, showVwap, showSmc, replayIdx]);
 
   const s = data?.stats;
   const cur = s?.currency ?? "";
 
+  const startReplay = () => {
+    if (!data || totalBars < 20) return;
+    setReplayIdx(Math.max(15, Math.floor(totalBars * 0.55)));
+    setPlaying(false);
+  };
+
   return (
-    <div className="relative h-full w-full min-h-[380px]">
-      {s && (
-        <div className="pointer-events-none absolute left-3 top-2 z-10 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded border border-border-subtle bg-surface/85 px-2.5 py-1 font-mono text-[10px] tabular-nums backdrop-blur-sm">
-          <span className="font-bold text-fg">{data?.symbol}</span>
-          <span className="text-fg-muted">O <span className="text-fg">{fmtPx(s.open, cur)}</span></span>
-          <span className="text-fg-muted">H <span className="text-profit">{fmtPx(s.high, cur)}</span></span>
-          <span className="text-fg-muted">L <span className="text-loss">{fmtPx(s.low, cur)}</span></span>
-          <span className="text-fg-muted">C <span className="text-fg font-semibold">{fmtPx(s.close, cur)}</span></span>
-          <span className={s.chgPct >= 0 ? "text-profit font-semibold" : "text-loss font-semibold"}>
-            {s.chgPct >= 0 ? "+" : ""}
-            {s.chgPct.toFixed(2)}%
-          </span>
-          <span className="text-fg-muted">VOL <span className="text-fg">{fmtCompact(s.volume)}</span></span>
-          <span className="text-fg-muted">RVOL <span className="text-fg">{s.relVol.toFixed(2)}×</span></span>
-          <span className="text-fg-muted">RSI14 <span className="text-fg">{s.rsi14.toFixed(1)}</span></span>
-          <span className="text-fg-muted">ATR <span className="text-fg">{fmtPx(s.atr14, "")}</span></span>
-          <span className="text-fg-muted">POC <span className="text-warning">{fmtPx(s.poc, cur)}</span></span>
-          {s.high52w && s.low52w ? (
-            <span className="text-fg-muted">
-              52W <span className="text-fg-secondary">{fmtPx(s.low52w, "")}–{fmtPx(s.high52w, "")}</span>
+    <div className="flex h-full min-h-[380px] flex-col">
+      <div className="relative min-h-0 flex-1">
+        {s && (
+          <div className="pointer-events-none absolute left-3 top-2 z-10 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded border border-border-subtle bg-surface/90 px-2.5 py-1 font-mono text-[10px] tabular-nums backdrop-blur-sm">
+            <span className="font-bold text-fg">{data?.symbol}</span>
+            <span className="text-fg-muted">O <span className="text-fg">{fmtPx(s.open, cur)}</span></span>
+            <span className="text-fg-muted">H <span className="text-profit">{fmtPx(s.high, cur)}</span></span>
+            <span className="text-fg-muted">L <span className="text-loss">{fmtPx(s.low, cur)}</span></span>
+            <span className="text-fg-muted">C <span className="font-semibold text-fg">{fmtPx(s.close, cur)}</span></span>
+            <span className={s.chgPct >= 0 ? "font-semibold text-profit" : "font-semibold text-loss"}>
+              {s.chgPct >= 0 ? "+" : ""}
+              {s.chgPct.toFixed(2)}%
             </span>
-          ) : null}
+            <span className="text-fg-muted">VOL <span className="text-fg">{fmtCompact(s.volume)}</span></span>
+            <span className="text-fg-muted">RVOL <span className="text-fg">{s.relVol.toFixed(2)}×</span></span>
+            <span className="text-fg-muted">RSI14 <span className="text-fg">{s.rsi14.toFixed(1)}</span></span>
+            <span className="text-fg-muted">ATR <span className="text-fg">{fmtPx(s.atr14, "")}</span></span>
+            <span className="text-fg-muted">POC <span className="text-warning">{fmtPx(s.poc, cur)}</span></span>
+            {s.high52w && s.low52w ? (
+              <span className="text-fg-muted">
+                52W <span className="text-fg-secondary">{fmtPx(s.low52w, "")}–{fmtPx(s.high52w, "")}</span>
+              </span>
+            ) : null}
+          </div>
+        )}
+        <div ref={containerRef} className="h-full w-full" />
+        {!data && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-xs text-fg-muted">
+            Loading live candles & causal SMC zones…
+          </div>
+        )}
+      </div>
+
+      {/* Bar Replay Toolbar (Causal zero look-ahead) */}
+      {data && totalBars >= 20 && (
+        <div className="no-scrollbar flex shrink-0 items-center justify-between gap-2 overflow-x-auto border-t border-border-subtle bg-surface px-3 py-1.5 font-mono text-[10px]">
+          <div className="flex shrink-0 items-center gap-1.5">
+            {replayIdx === null ? (
+              <button
+                type="button"
+                onClick={startReplay}
+                className="flex items-center gap-1 rounded-[2px] border border-buy/50 bg-buy/10 px-2 py-0.5 font-semibold text-buy hover:bg-buy/20"
+              >
+                <Play className="h-3 w-3" />
+                Start Bar Replay
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setPlaying((p) => !p)}
+                  aria-label={playing ? "Pause replay" : "Play replay"}
+                  className="flex items-center gap-1 rounded-[2px] border border-profit/50 bg-profit/15 px-2 py-0.5 font-semibold text-profit"
+                >
+                  {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                  {playing ? "Pause" : "Play"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReplayIdx((p) => (p === null ? null : Math.max(10, p - 1)))}
+                  aria-label="Step backward"
+                  className="rounded-[2px] border border-border-subtle p-0.5 text-fg-secondary hover:text-fg"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReplayIdx((p) => (p === null ? null : Math.min(totalBars - 1, p + 1)))}
+                  aria-label="Step forward"
+                  className="rounded-[2px] border border-border-subtle p-0.5 text-fg-secondary hover:text-fg"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+                <input
+                  type="range"
+                  aria-label="Replay bar position"
+                  min={10}
+                  max={totalBars - 1}
+                  value={replayIdx}
+                  onChange={(e) => {
+                    setPlaying(false);
+                    setReplayIdx(Number(e.target.value));
+                  }}
+                  className="risk-slider w-28 sm:w-44"
+                />
+                <span className="tabular-nums text-fg-secondary">
+                  Bar {replayIdx + 1}/{totalBars}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlaying(false);
+                    setReplayIdx(null);
+                  }}
+                  className="flex items-center gap-1 rounded-[2px] border border-border-subtle px-1.5 py-0.5 text-fg-muted hover:text-fg"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Exit
+                </button>
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowZonesTable((v) => !v)}
+            className="shrink-0 whitespace-nowrap text-[9.5px] text-fg-secondary underline-offset-2 hover:text-fg hover:underline"
+          >
+            {showZonesTable ? "Hide" : "Show"} Active SMC Zones ({activeObsAndFvgs.length})
+          </button>
         </div>
       )}
-      <div ref={containerRef} className="h-full w-full" />
-      {!data && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-xs text-fg-muted">
-          Loading live candles & causal SMC zones…
+
+      {/* Active Unmitigated SMC Zones Readout Strip */}
+      {showZonesTable && activeObsAndFvgs.length > 0 && (
+        <div className="no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto border-t border-border-subtle bg-canvas px-3 py-1.5 font-mono text-[9.5px] tabular-nums">
+          {activeObsAndFvgs.map((z, i) => (
+            <div
+              key={`${z.zone_type}-${z.anchor_time}-${i}`}
+              className={`flex shrink-0 items-center gap-1.5 rounded-[2px] border px-2 py-0.5 ${
+                z.direction === 1
+                  ? "border-profit/35 bg-profit/10 text-profit"
+                  : "border-loss/35 bg-loss/10 text-loss"
+              }`}
+            >
+              <span className="font-bold uppercase">{z.zone_type.replace("_", " ")}</span>
+              <span className="text-fg">
+                {fmtPx(z.bottom, cur)}–{fmtPx(z.top, "")}
+              </span>
+              <span className="text-fg-muted">str {Math.round(z.strength * 100)}</span>
+            </div>
+          ))}
         </div>
       )}
     </div>
