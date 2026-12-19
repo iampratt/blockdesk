@@ -17,6 +17,7 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  Star,
   Sun,
 } from "lucide-react";
 import { BestPicksView } from "@/components/BestPicksView";
@@ -25,7 +26,18 @@ import { EdgeReportView } from "@/components/EdgeReportView";
 import { RiskMeterPanel } from "@/components/RiskMeterPanel";
 import { StrategyVaultView } from "@/components/StrategyVaultView";
 import { TerminalView } from "@/components/TerminalView";
+import { WatchlistAlertsPanel } from "@/components/WatchlistAlertsPanel";
 import { fmtPx } from "@/lib/format";
+import {
+  DEFAULT_WATCHLIST,
+  loadAlerts,
+  loadPrefs,
+  loadWatchlist,
+  saveAlerts,
+  savePrefs,
+  saveWatchlist,
+  type PriceAlert,
+} from "@/lib/persistence";
 import type { ChartPayload, NewsItem } from "@/lib/types";
 import type { SortMode, TradingMode, UniversePayload } from "@/lib/universe";
 
@@ -91,6 +103,82 @@ export default function BlockdeskApp() {
   const [killConfirm, setKillConfirm] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [clockUtc, setClockUtc] = useState("");
+  const [watchlist, setWatchlist] = useState<string[]>(DEFAULT_WATCHLIST);
+  const [alerts, setAlerts] = useState<PriceAlert[]>([]);
+  const [watchDrawerOpen, setWatchDrawerOpen] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  // Hydrate persisted preferences, watchlist & alerts on mount
+  useEffect(() => {
+    setWatchlist(loadWatchlist());
+    setAlerts(loadAlerts());
+    const p = loadPrefs();
+    if (p.theme === "light" || p.theme === "dark") setTheme(p.theme);
+    if (p.market === "all" || p.market === "india" || p.market === "us" || p.market === "crypto") setMarket(p.market);
+    if (p.mode) setMode(p.mode);
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    savePrefs({ theme, market, mode });
+  }, [hydrated, theme, market, mode]);
+
+  const toggleWatch = useCallback((sym: string) => {
+    setWatchlist((prev) => {
+      const next = prev.includes(sym) ? prev.filter((x) => x !== sym) : [...prev, sym];
+      saveWatchlist(next);
+      return next;
+    });
+  }, []);
+
+  const addAlert = useCallback((a: Omit<PriceAlert, "id" | "triggered" | "createdAt">) => {
+    setAlerts((prev) => {
+      const next: PriceAlert[] = [
+        { ...a, id: `al-${Date.now()}`, triggered: false, createdAt: new Date().toISOString() },
+        ...prev,
+      ];
+      saveAlerts(next);
+      return next;
+    });
+  }, []);
+
+  const deleteAlert = useCallback((id: string) => {
+    setAlerts((prev) => {
+      const next = prev.filter((x) => x.id !== id);
+      saveAlerts(next);
+      return next;
+    });
+  }, []);
+
+  // Evaluate live price alerts whenever universe refreshes
+  useEffect(() => {
+    if (!universe?.rows || alerts.length === 0) return;
+    const bySym = new Map(universe.rows.map((r) => [r.symbol, r]));
+    let changed = false;
+    const firedMessages: string[] = [];
+    const next = alerts.map((a) => {
+      if (a.triggered) return a;
+      const row = bySym.get(a.symbol);
+      if (!row || !row.isLive) return a;
+      const hit = a.condition === "above" ? row.ltp >= a.targetPrice : row.ltp <= a.targetPrice;
+      if (hit) {
+        changed = true;
+        const msg = `ALERT HIT: ${a.symbol} ${a.condition === "above" ? "≥" : "≤"} ${a.targetPrice} (LTP ${row.ltp})`;
+        firedMessages.push(msg);
+        if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+          new Notification("blockdesk Price Alert", { body: msg });
+        }
+        return { ...a, triggered: true, triggeredAt: new Date().toISOString() };
+      }
+      return a;
+    });
+    if (changed) {
+      setAlerts(next);
+      saveAlerts(next);
+      setNotice(firedMessages.join(" · "));
+    }
+  }, [universe, alerts]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -110,6 +198,7 @@ export default function BlockdeskApp() {
         searchRef.current?.focus();
       } else if (e.key === "Escape") {
         setKillConfirm(false);
+        setWatchDrawerOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -397,6 +486,17 @@ export default function BlockdeskApp() {
 
             <button
               type="button"
+              onClick={() => setWatchDrawerOpen(true)}
+              title="Watchlist & Price Alerts"
+              aria-label="Open Watchlist and Price Alerts"
+              className="flex h-7 shrink-0 items-center gap-1 rounded-[3px] border border-warning/40 bg-warning/10 px-2 font-mono text-[10px] font-bold text-warning hover:bg-warning/20"
+            >
+              <Star className="h-3 w-3 fill-warning" />
+              <span className="tabular-nums">{watchlist.length}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => loadUniverse(true)}
               title="Force Refresh Live Quotes"
               className="flex h-7 w-7 items-center justify-center rounded-[3px] border border-border-subtle bg-canvas text-fg-secondary hover:border-border-input hover:text-fg"
@@ -569,6 +669,19 @@ export default function BlockdeskApp() {
                         <option value={activeSymbol}>{activeSymbol}</option>
                       )}
                     </select>
+                    <button
+                      type="button"
+                      onClick={() => toggleWatch(activeSymbol)}
+                      aria-label={watchlist.includes(activeSymbol) ? "Remove from watchlist" : "Add to watchlist"}
+                      title={watchlist.includes(activeSymbol) ? "Remove from watchlist" : "Star to watchlist"}
+                      className={`flex h-6 w-6 items-center justify-center rounded-[2px] border ${
+                        watchlist.includes(activeSymbol)
+                          ? "border-warning/60 bg-warning/15 text-warning"
+                          : "border-border-subtle text-fg-muted hover:text-warning"
+                      }`}
+                    >
+                      <Star className={`h-3.5 w-3.5 ${watchlist.includes(activeSymbol) ? "fill-warning" : ""}`} />
+                    </button>
                     {/* Timeframe Switcher */}
                     <div className="flex items-center overflow-hidden rounded-[2px] border border-border-subtle bg-canvas">
                       {(["5m", "15m", "1h", "1d"] as TimeframeKey[]).map((tf) => (
@@ -792,6 +905,22 @@ export default function BlockdeskApp() {
           </span>
         </footer>
       </div>
+
+      {watchDrawerOpen && (
+        <WatchlistAlertsPanel
+          watchlist={watchlist}
+          alerts={alerts}
+          rows={universe?.rows ?? []}
+          onClose={() => setWatchDrawerOpen(false)}
+          onToggleWatch={toggleWatch}
+          onAddAlert={addAlert}
+          onDeleteAlert={deleteAlert}
+          onOpenChart={(sym) => {
+            setActiveSymbol(sym);
+            setView("CH");
+          }}
+        />
+      )}
     </div>
   );
 }
