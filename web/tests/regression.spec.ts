@@ -96,5 +96,10 @@ test.describe("blockdesk regression suite (Loops 1-5 + hardening)", () => {
     await page.getByRole("button", { name: /Strategy Vault \(\d+\)/ }).click();
     await expect(page.getByRole("button", { name: "Repaint-Safe" })).toBeVisible();
     await expect(page.getByRole("button", { name: "CSV" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Options Chain & Greeks" }).click();
+    await expect(page.getByText("Expiry Payoff Preview")).toBeVisible();
+    await expect(page.getByText("PCR (OI)")).toBeVisible();
+    await expect(page.getByText("Max Pain")).toBeVisible();
   });
 });
