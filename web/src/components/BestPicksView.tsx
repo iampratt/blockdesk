@@ -7,6 +7,7 @@ import type { StrategyIntelligencePayload } from "@/lib/strategyScan";
 import type { TradingMode } from "@/lib/universe";
 
 interface Props {
+  search: string;
   mode: TradingMode;
   market: "all" | "india" | "us" | "crypto";
   apiBase: string;
@@ -26,6 +27,7 @@ const MODE_OPTIONS: Array<{ key: TradingMode; label: string }> = [
 ];
 
 export function BestPicksView({
+  search,
   mode,
   market,
   apiBase,
@@ -55,9 +57,12 @@ export function BestPicksView({
     };
   }, [apiBase, effectiveMode, market]);
 
-  const picks = (data?.picks ?? []).filter((p) =>
-    onlyTriggered ? p.bestStrategy.triggered || p.bestStrategy.status === "WATCH" : true
-  );
+  const q = search.trim().toLowerCase();
+  const picks = (data?.picks ?? []).filter((p) => {
+    if (onlyTriggered && !(p.bestStrategy.triggered || p.bestStrategy.status === "WATCH")) return false;
+    if (q && !p.ticker.toLowerCase().includes(q) && !p.bestStrategy.strategyName.toLowerCase().includes(q) && !p.regime.label.toLowerCase().includes(q)) return false;
+    return true;
+  });
 
   return (
     <div className="ob-stage-bg flex h-full flex-col gap-3 overflow-y-auto p-3.5">
@@ -82,7 +87,7 @@ export function BestPicksView({
             )}
           </div>
           <p className="mt-0.5 font-mono text-[10.5px] text-fg-muted">
-            Ranks live instruments by regime-matched strategy expectancy (net of market fees). Research & manual review only — no guaranteed returns.
+            Ranks live instruments by regime-matched strategy expectancy (net of market fees). Research & decision support only · Past results do not predict future outcomes.
           </p>
         </div>
 
@@ -233,8 +238,8 @@ export function BestPicksView({
                         </span>
                         <span className="text-sm font-bold text-fg">{p.ticker}</span>
                         <span
-                          className={`px-1.5 py-[1px] text-[8px] font-bold uppercase text-canvas ${
-                            isIncome ? "bg-buy" : isBull ? "bg-profit" : "bg-loss"
+                          className={`rounded-[2px] px-1.5 py-[1px] text-[8px] font-bold uppercase ${
+                            isIncome ? "ob-badge-buy" : isBull ? "ob-badge-bull" : "ob-badge-bear"
                           }`}
                         >
                           {isIncome ? "INCOME" : isBull ? "BULLISH" : "BEARISH"}

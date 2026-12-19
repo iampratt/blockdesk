@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, CandlestickChart, ShieldAlert, X } from "lucide-react";
 import { fmtCompact, fmtFlowDelta, fmtPx } from "@/lib/format";
 import type { SortMode, StockFlowRow, UniversePayload } from "@/lib/universe";
@@ -141,10 +141,10 @@ function MiniObChart({
 
   const pillItems = (() => {
     const raw = [
-      { label: "R2", val: row.r2, color: "var(--profit)", bg: "rgba(10,20,16,0.92)" },
-      { label: "R1", val: row.r1, color: "var(--profit)", bg: "rgba(10,20,16,0.92)" },
-      { label: "Z", val: zMid, color: "var(--warning)", bg: "rgba(22,17,8,0.94)" },
-      { label: "S1", val: row.s1, color: "var(--loss)", bg: "rgba(24,10,14,0.92)" },
+      { label: "R2", val: row.r2, color: "var(--profit)", bg: "var(--pill-bull-bg)" },
+      { label: "R1", val: row.r1, color: "var(--profit)", bg: "var(--pill-bull-bg)" },
+      { label: "Z", val: zMid, color: "var(--warning)", bg: "var(--pill-warn-bg)" },
+      { label: "S1", val: row.s1, color: "var(--loss)", bg: "var(--pill-bear-bg)" },
     ].map((p) => ({ ...p, y: Math.max(6, Math.min(height - 6, toY(p.val))) }));
     raw.sort((a, b) => a.y - b.y);
     const minGap = 11.5;
@@ -179,7 +179,7 @@ function MiniObChart({
 
       {/* Subtle horizontal grid */}
       {[0.25, 0.5, 0.75].map((p) => (
-        <line key={p} x1={0} y1={height * p} x2={plotW} y2={height * p} stroke="rgba(128,145,170,0.09)" strokeWidth="0.6" />
+        <line key={p} x1={0} y1={height * p} x2={plotW} y2={height * p} stroke="var(--grid-hairline)" strokeWidth="0.6" />
       ))}
 
       {/* VWAP dashed line */}
@@ -314,7 +314,7 @@ function BreadthSpaghettiFan({
               <text
                 x={6}
                 y={toY(lvl) - 3}
-                fill="rgba(148,163,184,0.4)"
+                fill="var(--axis-label-ink)"
                 fontSize="8.5"
                 fontFamily="JetBrains Mono, monospace"
               >
@@ -481,6 +481,17 @@ export function TerminalView({
   const [hovered, setHovered] = useState<StockFlowRow | null>(null);
   const activeInspector = selected ?? hovered;
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelected(null);
+        setHovered(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   if (!data) {
     return (
       <div className="ob-stage-bg flex h-full items-center justify-center font-mono text-xs text-fg-muted">
@@ -597,59 +608,59 @@ export function TerminalView({
     </div>
   );
 
-  const renderHeroCard = (row: StockFlowRow, rankIdx: number) => {
+  const renderHeroCard = (row: StockFlowRow, rankIdx: number, compact = false) => {
     const isBull = row.side === "BULL";
-    const isPrimary = rankIdx === 0;
+    const isPrimary = rankIdx === 0 && !compact;
     const ringVal = sortMode === "SETUP_SCORE" ? row.setupScore : row.strengthScore;
     const zMid = (row.obBot + row.obTop) / 2;
 
     return (
       <button
-        key={`hero-${row.symbol}`}
+        key={`hero-${compact ? "m-" : ""}${row.symbol}`}
         type="button"
         onClick={() => setSelected(row)}
         onMouseEnter={() => !selected && setHovered(row)}
         onMouseLeave={() => setHovered(null)}
-        className={`flex min-h-0 flex-col justify-between overflow-hidden rounded-[2px] p-2 text-left transition-all ${
+        className={`flex min-h-0 flex-col justify-between overflow-hidden rounded-[2px] p-2 text-left transition-colors ${
           isBull ? "ob-hero-card-bull hover:border-profit" : "ob-hero-card-bear hover:border-loss"
-        } ${isPrimary ? "flex-[1.35]" : "flex-1"}`}
+        } ${compact ? "h-[146px]" : isPrimary ? "flex-[1.28]" : "flex-1"}`}
       >
-        <div className="grid min-h-0 flex-1 grid-cols-[126px_1fr] items-stretch gap-2">
-          {/* Left info column */}
-          <div className="flex min-w-0 flex-col justify-between">
+        <div className="grid min-h-0 flex-1 grid-cols-[124px_1fr] items-stretch gap-2 overflow-hidden">
+          {/* Left info column — strict overflow protection */}
+          <div className="flex min-h-0 min-w-0 flex-col justify-between gap-0.5 overflow-hidden">
             <div className="flex items-start gap-1.5">
               <div
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] border font-mono text-[9px] font-bold ${
-                  isBull ? "border-profit/50 bg-profit/20 text-profit" : "border-loss/50 bg-loss/20 text-loss"
+                  isBull ? "border-profit/50 bg-profit/15 text-profit" : "border-loss/50 bg-loss/15 text-loss"
                 }`}
               >
                 {row.ticker.slice(0, 2)}
               </div>
               <div className="min-w-0">
                 <div className="truncate font-mono text-[11px] font-bold leading-tight text-fg">{row.ticker}</div>
-                <div className="truncate font-mono text-[7.5px] text-fg-muted">{row.name}</div>
+                <div className="truncate font-mono text-[7.5px] leading-tight text-fg-muted">{row.name}</div>
               </div>
             </div>
 
-            <div className="my-0.5 flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5">
               <span
-                className={`px-1.5 py-[1px] font-mono text-[8px] font-bold uppercase tracking-wider text-canvas ${
-                  isBull ? "bg-profit" : "bg-loss"
+                className={`rounded-[2px] px-1.5 py-[1px] font-mono text-[7.5px] font-bold uppercase tracking-wider ${
+                  isBull ? "ob-badge-bull" : "ob-badge-bear"
                 }`}
               >
                 {isBull ? "BULLISH" : "BEARISH"}
               </span>
-              <ScoreRing value={ringVal} isBull={isBull} size={26} />
+              <ScoreRing value={ringVal} isBull={isBull} size={24} />
             </div>
 
-            <div>
-              <div className={`font-mono font-bold leading-none tabular-nums ${isBull ? "text-profit" : "text-loss"} ${isPrimary ? "text-[18px]" : "text-[15px]"}`}>
+            <div className="min-w-0 overflow-hidden">
+              <div className={`truncate font-mono font-bold leading-none tabular-nums ${isBull ? "text-profit" : "text-loss"} ${isPrimary ? "text-[16px]" : "text-[14px]"}`}>
                 {isBull ? "+" : ""}
                 {row.chgPct.toFixed(2)}%
               </div>
-              <div className="mt-0.5 flex items-center gap-1 font-mono text-[8px] tabular-nums text-fg-secondary">
-                <span>{fmtPx(row.ltp, row.currency)}</span>
-                <span className={isBull ? "text-profit/90" : "text-loss/90"}>
+              <div className="mt-0.5 truncate font-mono text-[8px] leading-tight tabular-nums text-fg-secondary">
+                {fmtPx(row.ltp, row.currency)}{" "}
+                <span className={isBull ? "text-profit" : "text-loss"}>
                   {row.chgAbs >= 0 ? "+" : ""}
                   {fmtPx(row.chgAbs, "")}
                 </span>
@@ -658,45 +669,45 @@ export function TerminalView({
           </div>
 
           {/* Right OB Chart + Buildup Tag */}
-          <div className="relative flex min-h-0 flex-col">
-            <div className="mb-0.5 flex items-center justify-between gap-1 font-mono text-[7.5px]">
+          <div className="relative flex min-h-0 min-w-0 flex-col overflow-hidden">
+            <div className="mb-0.5 flex shrink-0 items-center justify-between gap-1 font-mono text-[7.5px]">
               <span className={`truncate border px-1 py-[0.5px] uppercase ${isBull ? "border-profit/30 bg-profit/10 text-profit" : "border-loss/30 bg-loss/10 text-loss"}`}>
                 {row.buildup}
               </span>
-              <span className="shrink-0 text-fg-muted">
+              <span className="shrink-0 whitespace-nowrap text-fg-muted">
                 {row.isLive ? "LIVE" : "DEMO"} · RSI {row.rsi14.toFixed(0)}
               </span>
             </div>
-            <div className="min-h-0 flex-1 rounded-[2px] border border-border-subtle/80 bg-canvas/80 p-0.5">
-              <MiniObChart row={row} height={isPrimary ? 82 : 62} large={isPrimary} />
+            <div className="min-h-0 flex-1 overflow-hidden rounded-[2px] border border-border-subtle/80 bg-canvas/80 p-0.5">
+              <MiniObChart row={row} height={isPrimary ? 78 : 58} large={isPrimary} />
             </div>
           </div>
         </div>
 
-        {/* Bottom crisp key-level strip */}
-        <div className="mt-1 grid grid-cols-5 gap-1 border-t border-white/10 pt-1 font-mono text-[7.5px] tabular-nums">
-          <div className="truncate">
+        {/* Bottom crisp key-level strip — strictly separated with shrink-0 */}
+        <div className="mt-1 flex shrink-0 items-center justify-between gap-2 border-t border-border-subtle/80 pt-1 font-mono text-[7.5px] leading-none tabular-nums">
+          <span className="truncate whitespace-nowrap">
             <span className="text-fg-muted">S1 </span>
-            <span className="text-loss font-semibold">{fmtPx(row.s1, "")}</span>
-          </div>
-          <div className="col-span-2 truncate">
+            <span className="font-semibold text-loss">{fmtPx(row.s1, "")}</span>
+          </span>
+          <span className="truncate whitespace-nowrap">
             <span className="text-fg-muted">OB </span>
-            <span className="text-warning font-semibold">
+            <span className="font-semibold text-warning">
               {fmtPx(row.obBot, row.currency)}–{fmtPx(row.obTop, "")}
             </span>
-          </div>
-          <div className="truncate">
+          </span>
+          <span className="hidden truncate whitespace-nowrap sm:inline">
             <span className="text-fg-muted">R1 </span>
-            <span className="text-profit font-semibold">{fmtPx(row.r1, "")}</span>
-          </div>
-          <div className="text-right">
+            <span className="font-semibold text-profit">{fmtPx(row.r1, "")}</span>
+          </span>
+          <span className="shrink-0 whitespace-nowrap">
             <span className="text-fg-muted">R:R </span>
             <span className="font-bold text-fg">1:{row.rr.toFixed(1)}</span>
-          </div>
+          </span>
         </div>
 
         {isPrimary && (
-          <div className="mt-0.5 flex items-center justify-between font-mono text-[7.5px] tabular-nums text-fg-muted">
+          <div className="mt-0.5 hidden shrink-0 items-center justify-between font-mono text-[7.5px] leading-none tabular-nums text-fg-muted 2xl:flex">
             <span>Z {fmtPx(zMid, row.currency)} · RISK {row.riskPct.toFixed(2)}%</span>
             <span>RVOL {row.relVol.toFixed(1)}× · VOL {fmtCompact(row.volume)}</span>
           </div>
@@ -707,37 +718,73 @@ export function TerminalView({
 
   return (
     <div className="ob-stage-bg relative flex min-h-0 flex-1 overflow-hidden">
-      {/* Stage 1: Full-Height Intraday Spaghetti Breadth Fan */}
-      <aside className="hidden w-[26%] min-w-[250px] max-w-[380px] shrink-0 flex-col xl:flex">
-        <BreadthSpaghettiFan
-          data={data}
-          activeSector={activeSector}
-          onSelectSector={onSelectSector}
-        />
-      </aside>
+      {/* === MOBILE / SMALL TABLET PRIORITY VIEW (< md): ZERO clipped columns! === */}
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto p-2.5 md:hidden">
+        <div className="flex items-center justify-between border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-[10px] tabular-nums">
+          <span className="font-semibold text-profit">▲ {data.bullCount} Bullish</span>
+          <span className="text-fg-muted">{data.totalCount} instruments</span>
+          <span className="font-semibold text-loss">▼ {data.bearCount} Bearish</span>
+        </div>
 
-      {/* Stage 2: Funnel Neck (Total -> Top 40) */}
-      <FunnelNeck data={data} />
-
-      {/* Stage 3: Dense 4-Column Progressive Funnel (Zero Empty Dead Space) */}
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-r border-border-subtle p-1.5">
-        {showBull && renderFunnelHalf(bullCols, true)}
-        {showBear && renderFunnelHalf(bearCols, false)}
-      </section>
-
-      {/* Stage 4: Right Hero Order-Block Cards (3 Bullish + 3 Bearish filling 100% height) */}
-      <aside className="hidden w-[360px] shrink-0 flex-col gap-1.5 overflow-hidden p-1.5 md:flex xl:w-[395px]">
         {showBull && (
-          <div className="flex min-h-0 flex-1 flex-col gap-1.5">
-            {data.heroBull.map((row, idx) => renderHeroCard(row, idx))}
+          <div className="flex flex-col gap-1.5">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-profit">
+              Top Bullish Setups (#1–#3)
+            </div>
+            {data.heroBull.map((row, idx) => renderHeroCard(row, idx, true))}
+            <div className="mt-1 grid grid-cols-2 gap-1.5">
+              {data.mosaicBull.slice(0, 10).map((r) => renderFunnelTile(r, "c3"))}
+            </div>
           </div>
         )}
+
         {showBear && (
-          <div className="flex min-h-0 flex-1 flex-col gap-1.5 border-t border-border-subtle/80 pt-1.5">
-            {data.heroBear.map((row, idx) => renderHeroCard(row, idx))}
+          <div className="mt-2 flex flex-col gap-1.5">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-loss">
+              Top Bearish Setups (#1–#3)
+            </div>
+            {data.heroBear.map((row, idx) => renderHeroCard(row, idx, true))}
+            <div className="mt-1 grid grid-cols-2 gap-1.5">
+              {data.mosaicBear.slice(0, 10).map((r) => renderFunnelTile(r, "c3"))}
+            </div>
           </div>
         )}
-      </aside>
+      </div>
+
+      {/* === DESKTOP / LARGE TABLET 5-STAGE ORDER-BLOCK FUNNEL (md+) === */}
+      <div className="hidden min-h-0 flex-1 overflow-hidden md:flex">
+        {/* Stage 1: Full-Height Intraday Spaghetti Breadth Fan */}
+        <aside className="hidden w-[25%] min-w-[235px] max-w-[380px] shrink-0 flex-col xl:flex">
+          <BreadthSpaghettiFan
+            data={data}
+            activeSector={activeSector}
+            onSelectSector={onSelectSector}
+          />
+        </aside>
+
+        {/* Stage 2: Funnel Neck (Total -> Top 40) */}
+        <FunnelNeck data={data} />
+
+        {/* Stage 3: Dense 4-Column Progressive Funnel (Zero Empty Dead Space) */}
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-r border-border-subtle p-1.5">
+          {showBull && renderFunnelHalf(bullCols, true)}
+          {showBear && renderFunnelHalf(bearCols, false)}
+        </section>
+
+        {/* Stage 4: Right Hero Order-Block Cards (3 Bullish + 3 Bearish filling 100% height) */}
+        <aside className="flex w-[345px] shrink-0 flex-col gap-1.5 overflow-hidden p-1.5 lg:w-[375px] xl:w-[395px]">
+          {showBull && (
+            <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+              {data.heroBull.map((row, idx) => renderHeroCard(row, idx))}
+            </div>
+          )}
+          {showBear && (
+            <div className="flex min-h-0 flex-1 flex-col gap-1.5 border-t border-border-subtle/80 pt-1.5">
+              {data.heroBear.map((row, idx) => renderHeroCard(row, idx))}
+            </div>
+          )}
+        </aside>
+      </div>
 
       {/* Rich Floating Hover / Pinned Inspector Popover */}
       {activeInspector && (
@@ -761,8 +808,8 @@ export function TerminalView({
                 <div className="flex items-center gap-1.5">
                   <span className="font-mono text-sm font-bold text-fg">{activeInspector.ticker}</span>
                   <span
-                    className={`px-1 font-mono text-[8px] font-bold uppercase text-canvas ${
-                      activeInspector.side === "BULL" ? "bg-profit" : "bg-loss"
+                    className={`rounded-[2px] px-1 font-mono text-[8px] font-bold uppercase ${
+                      activeInspector.side === "BULL" ? "ob-badge-bull" : "ob-badge-bear"
                     }`}
                   >
                     {activeInspector.side === "BULL" ? "BULLISH" : "BEARISH"}

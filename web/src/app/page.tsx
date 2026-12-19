@@ -108,11 +108,20 @@ export default function BlockdeskApp() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         searchRef.current?.focus();
+      } else if (e.key === "Escape") {
+        setKillConfirm(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // Auto-disarm kill confirmation after 5s so accidental clicks never linger
+  useEffect(() => {
+    if (!killConfirm) return;
+    const t = setTimeout(() => setKillConfirm(false), 5000);
+    return () => clearTimeout(t);
+  }, [killConfirm]);
 
   const loadUniverse = useCallback(
     async (force = false) => {
@@ -196,14 +205,15 @@ export default function BlockdeskApp() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-canvas text-fg">
-      {/* Slim Left Icon Nav Rail (54px) */}
-      <nav className="flex w-[52px] shrink-0 flex-col items-center justify-between border-r border-border-subtle bg-surface py-2.5">
-        <div className="flex flex-col items-center gap-2">
+      {/* Slim Left Icon Nav Rail */}
+      <nav aria-label="Primary navigation" className="flex w-11 shrink-0 flex-col items-center justify-between border-r border-border-subtle bg-surface py-2.5 sm:w-[52px]">
+        <div className="flex flex-col items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setView("TERM")}
-            title="blockdesk"
-            className="mb-2 flex h-8 w-8 items-center justify-center rounded border border-profit/45 bg-profit/12 text-profit"
+            title="blockdesk Home"
+            aria-label="blockdesk Home"
+            className="mb-1.5 flex h-8 w-8 items-center justify-center rounded border border-profit/45 bg-profit/12 text-profit"
           >
             <Activity className="h-4 w-4" />
           </button>
@@ -214,6 +224,7 @@ export default function BlockdeskApp() {
               onClick={() => setView(key)}
               title={label}
               aria-label={label}
+              aria-current={view === key ? "page" : undefined}
               className={`flex h-8 w-8 items-center justify-center rounded border transition-colors ${
                 view === key
                   ? "border-border-input bg-elevated text-profit"
@@ -261,18 +272,19 @@ export default function BlockdeskApp() {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Dense Order-Block Top Bar */}
         <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface px-2.5">
-          <div className="flex min-w-0 items-center gap-1.5">
-            {/* Search Input */}
-            <div className="relative flex w-48 items-center lg:w-56">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            {/* Search Input — full flexible width on mobile, fixed on sm+ */}
+            <div className="relative flex min-w-0 flex-1 items-center sm:w-48 sm:flex-none lg:w-56">
               <Search className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-fg-muted" />
               <input
                 ref={searchRef}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={`Search ${universe?.totalCount ?? 0} instruments…`}
-                className="h-7 w-full rounded-[3px] border border-border-input bg-canvas pl-7 pr-8 font-mono text-[11px] text-fg outline-none placeholder:text-fg-muted focus:border-buy"
+                aria-label="Search instruments or strategies"
+                placeholder={`Search ${universe?.totalCount ?? 0}…`}
+                className="h-7 w-full rounded-[3px] border border-border-input bg-canvas pl-7 pr-2 font-mono text-[11px] text-fg outline-none placeholder:text-fg-muted focus:border-buy sm:pr-8"
               />
-              <kbd className="pointer-events-none absolute right-1.5 rounded border border-border-subtle bg-elevated px-1 font-mono text-[8.5px] text-fg-muted">
+              <kbd className="pointer-events-none absolute right-1.5 hidden rounded border border-border-subtle bg-elevated px-1 font-mono text-[8.5px] text-fg-muted sm:inline">
                 ⌘K
               </kbd>
             </div>
@@ -356,11 +368,12 @@ export default function BlockdeskApp() {
               ))}
             </select>
 
-            {/* Sort Dropdown */}
+            {/* Sort Dropdown — shown sm+ so mobile search has full room */}
             <select
               value={sortMode}
               onChange={(e) => setSortMode(e.target.value as SortMode)}
-              className="h-7 rounded-[3px] border border-border-input bg-canvas px-2 font-mono text-[10px] text-fg"
+              aria-label="Sort order"
+              className="hidden h-7 rounded-[3px] border border-border-input bg-canvas px-2 font-mono text-[10px] text-fg sm:block"
             >
               <option value="MAX_GAINS">Sort: Max Gains</option>
               <option value="SETUP_SCORE">Sort: Setup Score</option>
@@ -394,21 +407,22 @@ export default function BlockdeskApp() {
             <button
               type="button"
               onClick={triggerKill}
-              className={`flex h-7 items-center gap-1 rounded-[3px] border px-2 font-mono text-[10px] font-bold uppercase ${
+              title={killConfirm ? "Click again to confirm emergency freeze (Esc cancels)" : "Emergency freeze kill switch"}
+              className={`flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[3px] border px-2 font-mono text-[10px] font-bold uppercase ${
                 killConfirm
                   ? "border-destructive bg-destructive text-white"
                   : "border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20"
               }`}
             >
               <OctagonAlert className="h-3 w-3" />
-              {killConfirm ? "CONFIRM" : "FREEZE"}
+              {killConfirm ? "CONFIRM?" : "FREEZE"}
             </button>
           </div>
         </header>
 
         {/* Live Global Index Tape */}
         {universe?.indices && universe.indices.length > 0 && (
-          <div className="flex h-6 shrink-0 items-center gap-4 overflow-x-auto border-b border-border-subtle bg-canvas px-3 font-mono text-[9.5px] tabular-nums">
+          <div className="no-scrollbar flex h-6 shrink-0 items-center gap-4 overflow-x-auto border-b border-border-subtle bg-canvas px-3 font-mono text-[9.5px] tabular-nums">
             {universe.indices.map((idx) => (
               <div key={idx.symbol} className="flex shrink-0 items-center gap-1.5">
                 <span className="font-semibold text-fg-muted">{idx.label}</span>
@@ -423,7 +437,11 @@ export default function BlockdeskApp() {
         )}
 
         {notice && (
-          <div className="flex items-center justify-between border-b border-destructive/40 bg-destructive/15 px-3 py-1 font-mono text-[11px] text-destructive">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center justify-between border-b border-destructive/40 bg-destructive/15 px-3 py-1 font-mono text-[11px] text-destructive"
+          >
             <span>{notice}</span>
             <button type="button" onClick={() => setNotice(null)} className="underline">
               dismiss
@@ -432,9 +450,11 @@ export default function BlockdeskApp() {
         )}
 
         {/* Mode Switcher Bar (Intraday / Interday / Long-Term / ETFs / Options / Crypto) */}
-        <div className="flex h-7 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface/80 px-2.5 font-mono text-[10px]">
-          <div className="flex items-center gap-1">
-            <span className="mr-1 text-[9px] font-bold uppercase tracking-wider text-fg-muted">MODE:</span>
+        <div className="no-scrollbar flex h-8 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface/85 px-2.5 font-mono text-[10px]">
+          <div className="flex shrink-0 items-center gap-1">
+            <span className="mr-1 shrink-0 whitespace-nowrap text-[9px] font-bold uppercase tracking-wider text-fg-muted">
+              MODE:
+            </span>
             {MODE_TABS.map((t) => (
               <button
                 key={t.key}
@@ -443,7 +463,7 @@ export default function BlockdeskApp() {
                   setMode(t.key);
                   setSector("all");
                 }}
-                className={`rounded-[2px] border px-2 py-[2px] text-[9.5px] font-semibold uppercase transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-[2px] border px-2 py-[3px] text-[9.5px] font-semibold uppercase transition-colors ${
                   mode === t.key
                     ? "border-profit/60 bg-profit/15 text-profit"
                     : "border-transparent text-fg-muted hover:border-border-subtle hover:text-fg"
@@ -457,7 +477,7 @@ export default function BlockdeskApp() {
             <button
               type="button"
               onClick={() => setView("PICKS")}
-              className={`flex items-center gap-1 rounded-[2px] border px-2 py-[2px] text-[9.5px] font-bold uppercase ${
+              className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] border px-2 py-[3px] text-[9.5px] font-bold uppercase ${
                 view === "PICKS"
                   ? "border-profit bg-profit/20 text-profit"
                   : "border-profit/35 bg-profit/10 text-profit hover:bg-profit/20"
@@ -469,7 +489,7 @@ export default function BlockdeskApp() {
             <button
               type="button"
               onClick={() => setView("STRAT")}
-              className={`flex items-center gap-1 rounded-[2px] border px-2 py-[2px] text-[9.5px] font-semibold uppercase ${
+              className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] border px-2 py-[3px] text-[9.5px] font-semibold uppercase ${
                 view === "STRAT"
                   ? "border-buy bg-buy/20 text-buy"
                   : "border-border-subtle bg-canvas text-fg-secondary hover:text-fg"
@@ -500,6 +520,7 @@ export default function BlockdeskApp() {
 
           {view === "PICKS" && (
             <BestPicksView
+              search={search}
               mode={mode}
               market={market}
               apiBase={API}
@@ -515,20 +536,39 @@ export default function BlockdeskApp() {
 
           {view === "STRAT" && (
             <StrategyVaultView
+              search={search}
               mode={mode}
               market={market}
               apiBase={API}
               onChangeMode={setMode}
               onOpenPicks={() => setView("PICKS")}
+              onOpenChart={(sym) => {
+                setActiveSymbol(sym);
+                setView("CH");
+              }}
             />
           )}
 
           {view === "CH" && (
             <div className="flex min-w-0 flex-1 overflow-hidden">
               <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                <div className="flex h-9 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3 font-mono text-[11px]">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-fg">{activeSymbol}</span>
+                <div className="no-scrollbar flex min-h-9 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface px-3 py-1 font-mono text-[11px]">
+                  <div className="flex shrink-0 items-center gap-2">
+                    <select
+                      aria-label="Switch chart symbol"
+                      value={activeSymbol}
+                      onChange={(e) => setActiveSymbol(e.target.value)}
+                      className="h-6 rounded-[2px] border border-border-input bg-canvas px-1.5 font-mono text-[11px] font-bold text-fg"
+                    >
+                      {(universe?.rows ?? [{ symbol: activeSymbol, ticker: activeSymbol }]).slice(0, 40).map((r) => (
+                        <option key={r.symbol} value={r.symbol}>
+                          {r.symbol}
+                        </option>
+                      ))}
+                      {!(universe?.rows ?? []).some((r) => r.symbol === activeSymbol) && (
+                        <option value={activeSymbol}>{activeSymbol}</option>
+                      )}
+                    </select>
                     {/* Timeframe Switcher */}
                     <div className="flex items-center overflow-hidden rounded-[2px] border border-border-subtle bg-canvas">
                       {(["5m", "15m", "1h", "1d"] as TimeframeKey[]).map((tf) => (
@@ -742,11 +782,13 @@ export default function BlockdeskApp() {
           )}
         </main>
 
-        {/* Bottom Honest Disclaimer Strip */}
-        <footer className="flex h-6 shrink-0 items-center justify-between border-t border-border-subtle bg-surface px-3 font-mono text-[9.5px] text-fg-muted">
-          <span>Trading has risk of loss. This software gives no financial advice. Past results do not show future results.</span>
-          <span className="tabular-nums">
-            blockdesk · {universe?.liveCount ?? 0}/{universe?.totalCount ?? 0} LIVE · {clockUtc}
+        {/* Bottom Honest Disclaimer Strip — zero mobile overflow */}
+        <footer className="flex min-h-6 shrink-0 items-center justify-between gap-3 border-t border-border-subtle bg-surface px-3 py-1 font-mono text-[9.5px] text-fg-muted">
+          <span className="truncate">
+            Trading has risk of loss. Research & decision support only — no financial advice.
+          </span>
+          <span className="shrink-0 whitespace-nowrap tabular-nums">
+            blockdesk · {universe?.liveCount ?? 0}/{universe?.totalCount ?? 0} LIVE
           </span>
         </footer>
       </div>

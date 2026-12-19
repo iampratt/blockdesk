@@ -7,11 +7,13 @@ import type { StrategyIntelligencePayload } from "@/lib/strategyScan";
 import type { TradingMode } from "@/lib/universe";
 
 interface Props {
+  search: string;
   mode: TradingMode;
   market: "all" | "india" | "us" | "crypto";
   apiBase: string;
   onChangeMode: (m: TradingMode) => void;
   onOpenPicks: () => void;
+  onOpenChart: (symbol: string) => void;
 }
 
 const MODES: Array<{ key: TradingMode; label: string }> = [
@@ -24,7 +26,7 @@ const MODES: Array<{ key: TradingMode; label: string }> = [
   { key: "crypto", label: "Crypto" },
 ];
 
-export function StrategyVaultView({ mode, market, apiBase, onChangeMode, onOpenPicks }: Props) {
+export function StrategyVaultView({ search, mode, market, apiBase, onChangeMode, onOpenPicks, onOpenChart }: Props) {
   const [data, setData] = useState<StrategyIntelligencePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [styleFilter, setStyleFilter] = useState<string>("all");
@@ -47,9 +49,11 @@ export function StrategyVaultView({ mode, market, apiBase, onChangeMode, onOpenP
   }, [apiBase, mode, market]);
 
   const allStrats: StrategyDefinition[] = data?.allStrategies ?? [];
+  const q = search.trim().toLowerCase();
   const filteredVault = allStrats.filter((s) => {
     if (mode !== "all" && s.mode !== mode) return false;
     if (styleFilter !== "all" && s.style !== styleFilter) return false;
+    if (q && !s.name.toLowerCase().includes(q) && !s.style.toLowerCase().includes(q) && !s.summary.toLowerCase().includes(q) && !s.mode.toLowerCase().includes(q)) return false;
     return true;
   });
 
@@ -158,7 +162,19 @@ export function StrategyVaultView({ mode, market, apiBase, onChangeMode, onOpenP
                   <td className="py-1.5 pr-2 text-right text-fg">{row.avgProfitFactor.toFixed(2)}</td>
                   <td className="py-1.5 pr-2 text-right text-fg-muted">{row.totalTrades}</td>
                   <td className="py-1.5 pr-2 text-right text-profit">{row.triggeredCount}</td>
-                  <td className="py-1.5 text-right text-buy">{row.topSymbol ?? "—"}</td>
+                  <td className="py-1.5 text-right">
+                    {row.topSymbol ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenChart(row.topSymbol!)}
+                        className="font-semibold text-buy underline-offset-2 hover:underline"
+                      >
+                        {row.topSymbol}
+                      </button>
+                    ) : (
+                      <span className="text-fg-muted">—</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
