@@ -88,6 +88,12 @@ export interface UiPrefs {
   theme: "dark" | "light";
   market: "all" | "india" | "us" | "crypto";
   mode: "all" | "intraday" | "interday" | "longterm" | "etf" | "options" | "crypto";
+  activeSymbol?: string;
+  timeframe?: "5m" | "15m" | "1h" | "1d";
+  showEma?: boolean;
+  showVwap?: boolean;
+  showSmc?: boolean;
+  chartRailTab?: "strategies" | "news";
 }
 
 export function loadPrefs(): Partial<UiPrefs> {
@@ -96,6 +102,10 @@ export function loadPrefs(): Partial<UiPrefs> {
 
 export function savePrefs(prefs: UiPrefs): void {
   safeWrite(PREFS_KEY, prefs);
+}
+
+export function exportJournalJson(entries: ManualJournalEntry[]): string {
+  return JSON.stringify({ exportedAt: new Date().toISOString(), entries }, null, 2);
 }
 
 export function exportJournalCsv(entries: ManualJournalEntry[]): string {

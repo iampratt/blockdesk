@@ -106,6 +106,12 @@ class TradeJournal:
                 )
                 return int(cur.lastrowid or 0)
 
+    def delete_entry(self, entry_id: int) -> bool:
+        with closing(self._connect()) as conn:
+            with conn:
+                cur = conn.execute("DELETE FROM journal WHERE id = ?", (entry_id,))
+                return cur.rowcount > 0
+
     def list_entries(self, market: str | None = None) -> list[dict[str, object]]:
         with closing(self._connect()) as conn:
             if market:

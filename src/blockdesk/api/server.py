@@ -205,6 +205,21 @@ def strategies() -> dict[str, Any]:
     }
 
 
+@app.get("/api/strategies/search")
+def strategies_search(
+    q: str = Query(default=""),
+    mode: str = Query(default="all"),
+) -> dict[str, Any]:
+    ql = q.strip().lower()
+    ml = mode.strip().lower()
+    items = [
+        s for s in list_strategies()
+        if (ml in ("", "all") or s["mode"].lower() == ml)
+        and (not ql or ql in s["id"].lower() or ql in s["name"].lower() or ql in s["mode"].lower())
+    ]
+    return {"count": len(items), "strategies": items}
+
+
 @app.get("/api/chart/{symbol:path}")
 def chart_data(
     symbol: str,
@@ -488,6 +503,14 @@ def journal_list() -> dict[str, Any]:
 def journal_add(entry: JournalEntry) -> dict[str, Any]:
     row_id = _journal.record(entry)
     return {"id": row_id}
+
+
+@app.delete("/api/journal/{entry_id}", dependencies=[Depends(require_api_auth)])
+def journal_delete(entry_id: int) -> dict[str, Any]:
+    deleted = _journal.delete_entry(entry_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Journal entry {entry_id} not found.")
+    return {"deleted": True, "id": entry_id}
 
 
 @app.get("/api/state/sync")

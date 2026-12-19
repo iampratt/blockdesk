@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -14,9 +14,21 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#06080d",
+};
+
 export const metadata: Metadata = {
   title: "blockdesk — Multi-Market Order-Flow & SMC Terminal",
-  description: "Dense dark chart-first trading workstation with causal SMC and hard risk governance.",
+  description: "Precision chart-first trading workstation with causal SMC, 122 strategy playbooks, and hard risk governance.",
+  robots: { index: false, follow: false },
+  openGraph: {
+    title: "blockdesk — Order-Flow & SMC Terminal",
+    description: "Multi-market analytics workstation for NSE, US equities/ETFs/options, and Crypto.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

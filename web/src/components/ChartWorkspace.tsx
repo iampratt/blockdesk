@@ -33,6 +33,7 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
   const totalBars = data?.candles.length ?? 0;
   const [replayIdx, setReplayIdx] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [replaySpeed, setReplaySpeed] = useState<number>(1);
   const [showZonesTable, setShowZonesTable] = useState(true);
 
   useEffect(() => {
@@ -42,6 +43,7 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
 
   useEffect(() => {
     if (!playing || replayIdx === null || totalBars === 0) return;
+    const ms = Math.max(80, Math.round(350 / replaySpeed));
     const id = setInterval(() => {
       setReplayIdx((prev) => {
         if (prev === null || prev >= totalBars - 1) {
@@ -50,11 +52,11 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
         }
         return prev + 1;
       });
-    }, 350);
+    }, ms);
     return () => clearInterval(id);
-  }, [playing, replayIdx, totalBars]);
+  }, [playing, replayIdx, totalBars, replaySpeed]);
 
-  // Keyboard shortcuts during replay (Space play/pause, Left/Right step)
+  // Keyboard shortcuts during replay (Space play/pause, Left/Right step, Home/End jump, r reset)
   useEffect(() => {
     if (replayIdx === null) return;
     const onKey = (e: KeyboardEvent) => {
@@ -66,6 +68,15 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
         setReplayIdx((prev) => (prev === null ? null : Math.min(totalBars - 1, prev + 1)));
       } else if (e.key === "ArrowLeft") {
         setReplayIdx((prev) => (prev === null ? null : Math.max(10, prev - 1)));
+      } else if (e.key === "Home") {
+        setPlaying(false);
+        setReplayIdx(10);
+      } else if (e.key === "End") {
+        setPlaying(false);
+        setReplayIdx(totalBars - 1);
+      } else if (e.key.toLowerCase() === "r") {
+        setPlaying(false);
+        setReplayIdx(Math.max(15, Math.floor(totalBars * 0.55)));
       }
     };
     window.addEventListener("keydown", onKey);
@@ -260,7 +271,7 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
     <div className="flex h-full min-h-[380px] flex-col">
       <div className="relative min-h-0 flex-1">
         {s && (
-          <div className="pointer-events-none absolute left-3 top-2 z-10 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded border border-border-subtle bg-surface/90 px-2.5 py-1 font-mono text-[10px] tabular-nums backdrop-blur-sm">
+          <div className="pointer-events-none absolute left-3 top-2.5 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border-subtle bg-surface/90 px-3 py-1.5 font-mono text-[10.5px] tabular-nums shadow-lg backdrop-blur-md">
             <span className="font-bold text-fg">{data?.symbol}</span>
             <span className="text-fg-muted">O <span className="text-fg">{fmtPx(s.open, cur)}</span></span>
             <span className="text-fg-muted">H <span className="text-profit">{fmtPx(s.high, cur)}</span></span>
@@ -271,8 +282,13 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
               {s.chgPct.toFixed(2)}%
             </span>
             <span className="text-fg-muted">VOL <span className="text-fg">{fmtCompact(s.volume)}</span></span>
-            <span className="text-fg-muted">RVOL <span className="text-fg">{s.relVol.toFixed(2)}×</span></span>
-            <span className="text-fg-muted">RSI14 <span className="text-fg">{s.rsi14.toFixed(1)}</span></span>
+            <span className="text-fg-muted">RVOL <span className={s.relVol >= 1.5 ? "font-semibold text-warning" : "text-fg"}>{s.relVol.toFixed(2)}×</span></span>
+            <span className="text-fg-muted">
+              RSI14{" "}
+              <span className={s.rsi14 >= 70 ? "font-semibold text-loss" : s.rsi14 <= 30 ? "font-semibold text-profit" : "text-fg"}>
+                {s.rsi14.toFixed(1)}
+              </span>
+            </span>
             <span className="text-fg-muted">ATR <span className="text-fg">{fmtPx(s.atr14, "")}</span></span>
             <span className="text-fg-muted">POC <span className="text-warning">{fmtPx(s.poc, cur)}</span></span>
             {s.high52w && s.low52w ? (
@@ -284,21 +300,22 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
         )}
         <div ref={containerRef} className="h-full w-full" />
         {!data && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-xs text-fg-muted">
-            Loading live candles & causal SMC zones…
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 p-6">
+            <div className="ob-skeleton h-48 w-full max-w-2xl opacity-60" />
+            <span className="font-mono text-xs text-fg-muted">Loading live candles &amp; causal SMC zones…</span>
           </div>
         )}
       </div>
 
       {/* Bar Replay Toolbar (Causal zero look-ahead) */}
       {data && totalBars >= 20 && (
-        <div className="no-scrollbar flex shrink-0 items-center justify-between gap-2 overflow-x-auto border-t border-border-subtle bg-surface px-3 py-1.5 font-mono text-[10px]">
+        <div className="no-scrollbar flex shrink-0 items-center justify-between gap-2 overflow-x-auto border-t border-border-subtle bg-surface px-3 py-2 font-mono text-[11px]">
           <div className="flex shrink-0 items-center gap-1.5">
             {replayIdx === null ? (
               <button
                 type="button"
                 onClick={startReplay}
-                className="flex items-center gap-1 rounded-[2px] border border-buy/50 bg-buy/10 px-2 py-0.5 font-semibold text-buy hover:bg-buy/20"
+                className="flex items-center gap-1.5 rounded-md border border-buy/45 bg-buy/12 px-2.5 py-1 font-semibold text-buy transition-colors hover:bg-buy/20"
               >
                 <Play className="h-3 w-3" />
                 Start Bar Replay
@@ -309,7 +326,7 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
                   type="button"
                   onClick={() => setPlaying((p) => !p)}
                   aria-label={playing ? "Pause replay" : "Play replay"}
-                  className="flex items-center gap-1 rounded-[2px] border border-profit/50 bg-profit/15 px-2 py-0.5 font-semibold text-profit"
+                  className="flex items-center gap-1 rounded-md border border-profit/45 bg-profit/15 px-2.5 py-1 font-semibold text-profit"
                 >
                   {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
                   {playing ? "Pause" : "Play"}
@@ -318,7 +335,7 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
                   type="button"
                   onClick={() => setReplayIdx((p) => (p === null ? null : Math.max(10, p - 1)))}
                   aria-label="Step backward"
-                  className="rounded-[2px] border border-border-subtle p-0.5 text-fg-secondary hover:text-fg"
+                  className="rounded-md border border-border-subtle bg-canvas p-1 text-fg-secondary hover:text-fg"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
@@ -326,10 +343,21 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
                   type="button"
                   onClick={() => setReplayIdx((p) => (p === null ? null : Math.min(totalBars - 1, p + 1)))}
                   aria-label="Step forward"
-                  className="rounded-[2px] border border-border-subtle p-0.5 text-fg-secondary hover:text-fg"
+                  className="rounded-md border border-border-subtle bg-canvas p-1 text-fg-secondary hover:text-fg"
                 >
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
+                <select
+                  aria-label="Replay speed"
+                  value={replaySpeed}
+                  onChange={(e) => setReplaySpeed(Number(e.target.value))}
+                  className="rounded-md border border-border-input bg-canvas px-1.5 py-0.5 text-[10.5px] text-fg"
+                >
+                  <option value={0.5}>0.5×</option>
+                  <option value={1}>1×</option>
+                  <option value={2}>2×</option>
+                  <option value={4}>4×</option>
+                </select>
                 <input
                   type="range"
                   aria-label="Replay bar position"
@@ -343,7 +371,10 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
                   className="risk-slider w-28 sm:w-44"
                 />
                 <span className="tabular-nums text-fg-secondary">
-                  Bar {replayIdx + 1}/{totalBars}
+                  {replayIdx + 1}/{totalBars}
+                </span>
+                <span className="hidden text-[9.5px] text-fg-muted md:inline">
+                  Space · ←/→ · R
                 </span>
                 <button
                   type="button"
@@ -351,7 +382,7 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
                     setPlaying(false);
                     setReplayIdx(null);
                   }}
-                  className="flex items-center gap-1 rounded-[2px] border border-border-subtle px-1.5 py-0.5 text-fg-muted hover:text-fg"
+                  className="flex items-center gap-1 rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-fg-muted hover:text-fg"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Exit
@@ -362,7 +393,7 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
           <button
             type="button"
             onClick={() => setShowZonesTable((v) => !v)}
-            className="shrink-0 whitespace-nowrap text-[9.5px] text-fg-secondary underline-offset-2 hover:text-fg hover:underline"
+            className="shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[10.5px] text-fg-secondary transition-colors hover:bg-elevated hover:text-fg"
           >
             {showZonesTable ? "Hide" : "Show"} Active SMC Zones ({activeObsAndFvgs.length})
           </button>
@@ -371,11 +402,11 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
 
       {/* Active Unmitigated SMC Zones Readout Strip */}
       {showZonesTable && activeObsAndFvgs.length > 0 && (
-        <div className="no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto border-t border-border-subtle bg-canvas px-3 py-1.5 font-mono text-[9.5px] tabular-nums">
+        <div className="no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto border-t border-border-subtle bg-canvas px-3 py-2 font-mono text-[10px] tabular-nums">
           {activeObsAndFvgs.map((z, i) => (
             <div
               key={`${z.zone_type}-${z.anchor_time}-${i}`}
-              className={`flex shrink-0 items-center gap-1.5 rounded-[2px] border px-2 py-0.5 ${
+              className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 ${
                 z.direction === 1
                   ? "border-profit/35 bg-profit/10 text-profit"
                   : "border-loss/35 bg-loss/10 text-loss"
@@ -385,7 +416,7 @@ export function ChartWorkspace({ data, showEma, showVwap, showSmc }: Props) {
               <span className="text-fg">
                 {fmtPx(z.bottom, cur)}–{fmtPx(z.top, "")}
               </span>
-              <span className="text-fg-muted">str {Math.round(z.strength * 100)}</span>
+              <span className="text-fg-muted">{Math.round(z.strength * 100)}%</span>
             </div>
           ))}
         </div>

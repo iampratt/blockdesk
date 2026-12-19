@@ -251,3 +251,29 @@ def test_resample_1m_parity_and_no_secret_leaks() -> None:
                 if pat.search(text):
                     leaks.append(f"{p}: matched {pat.pattern}")
     assert not leaks, f"Potential secrets found: {leaks}"
+
+
+def test_journal_delete_and_strategy_search() -> None:
+    add = client.post(
+        "/api/journal",
+        json={
+            "symbol": "US:NVDA",
+            "market": "us",
+            "setup_tag": "SuperTrend",
+            "r_multiple": 2.1,
+            "net_pnl": 420.0,
+            "notes": "delete-test",
+        },
+    )
+    assert add.status_code == 200
+    eid = add.json()["id"]
+
+    d_ok = client.delete(f"/api/journal/{eid}")
+    assert d_ok.status_code == 200 and d_ok.json()["deleted"] is True
+
+    d_missing = client.delete(f"/api/journal/{eid}")
+    assert d_missing.status_code == 404
+
+    srch = client.get("/api/strategies/search?q=ema&mode=interday")
+    assert srch.status_code == 200
+    assert srch.json()["count"] >= 1

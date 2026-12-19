@@ -125,6 +125,12 @@ export default function BlockdeskApp() {
     if (p.theme === "light" || p.theme === "dark") setTheme(p.theme);
     if (p.market === "all" || p.market === "india" || p.market === "us" || p.market === "crypto") setMarket(p.market);
     if (p.mode) setMode(p.mode);
+    if (p.activeSymbol) setActiveSymbol(p.activeSymbol);
+    if (p.timeframe === "5m" || p.timeframe === "15m" || p.timeframe === "1h" || p.timeframe === "1d") setTimeframe(p.timeframe);
+    if (typeof p.showEma === "boolean") setShowEma(p.showEma);
+    if (typeof p.showVwap === "boolean") setShowVwap(p.showVwap);
+    if (typeof p.showSmc === "boolean") setShowSmc(p.showSmc);
+    if (p.chartRailTab === "strategies" || p.chartRailTab === "news") setChartRailTab(p.chartRailTab);
     setHydrated(true);
     // Optional SQLite sync pull when FastAPI backend is reachable
     fetch(`${API}/api/state/sync`)
@@ -146,14 +152,15 @@ export default function BlockdeskApp() {
 
   useEffect(() => {
     if (!hydrated) return;
-    savePrefs({ theme, market, mode });
+    const prefsPayload = { theme, market, mode, activeSymbol, timeframe, showEma, showVwap, showSmc, chartRailTab };
+    savePrefs(prefsPayload);
     // Best-effort SQLite sync push
     fetch(`${API}/api/state/sync`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ watchlist, alerts, prefs: { theme, market, mode } }),
+      body: JSON.stringify({ watchlist, alerts, prefs: prefsPayload }),
     }).catch(() => {});
-  }, [hydrated, theme, market, mode, watchlist, alerts]);
+  }, [hydrated, theme, market, mode, activeSymbol, timeframe, showEma, showVwap, showSmc, chartRailTab, watchlist, alerts]);
 
   const toggleWatch = useCallback((sym: string) => {
     setWatchlist((prev) => {
