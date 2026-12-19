@@ -791,59 +791,73 @@ export default function BlockdeskApp() {
           {view === "EDGE" && <EdgeReportView activeSymbol={activeSymbol} apiBase={API} />}
 
           {view === "RSK" && (
-            <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
-                <div className="flex flex-col gap-3 border border-border-subtle bg-surface p-4 font-mono text-xs tabular-nums">
-                  <h2 className="text-sm font-bold text-fg">Position Sizing Helper</h2>
-                  <p className="text-[10px] text-fg-muted">
-                    Manual review only — execute directly in your broker app (e.g. Zerodha Kite / Upstox / Alpaca).
-                  </p>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[10px] text-fg-muted">Account Capital</span>
-                    <input
-                      type="number"
-                      value={capital}
-                      onChange={(e) => setCapital(Number(e.target.value) || 0)}
-                      className="border border-border-input bg-canvas px-2 py-1 text-fg"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[10px] text-fg-muted">Risk per Trade (%)</span>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={riskPct}
-                      onChange={(e) => setRiskPct(Number(e.target.value) || 0)}
-                      className="border border-border-input bg-canvas px-2 py-1 text-fg"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[10px] text-fg-muted">Stop Distance (%)</span>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={stopPct}
-                      onChange={(e) => setStopPct(Number(e.target.value) || 0)}
-                      className="border border-border-input bg-canvas px-2 py-1 text-fg"
-                    />
-                  </label>
-                  <div className="mt-1 space-y-1 border-t border-border-subtle pt-2">
+            <div className="ob-stage-bg flex min-w-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-5">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-[360px_1fr]">
+                <div className="ob-card flex flex-col gap-4 p-5">
+                  <div>
+                    <h2 className="text-sm font-semibold text-fg">Position Sizing Helper</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-fg-muted">
+                      Manual review only — execute directly in your broker app (Zerodha Kite, Upstox, or Alpaca).
+                    </p>
+                  </div>
+                  <div className="space-y-3">
+                    <label className="flex flex-col gap-1 text-[11px] font-medium text-fg-secondary">
+                      <span>Account Capital</span>
+                      <input
+                        type="number"
+                        value={capital}
+                        onChange={(e) => setCapital(Number(e.target.value) || 0)}
+                        className="h-9 rounded-lg border border-border-input bg-canvas px-3 font-mono text-sm tabular-nums text-fg outline-none focus:border-buy"
+                      />
+                    </label>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="flex flex-col gap-1 text-[11px] font-medium text-fg-secondary">
+                        <span>Risk / Trade (%)</span>
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={riskPct}
+                          onChange={(e) => setRiskPct(Number(e.target.value) || 0)}
+                          className="h-9 rounded-lg border border-border-input bg-canvas px-3 font-mono text-sm tabular-nums text-fg outline-none focus:border-buy"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-[11px] font-medium text-fg-secondary">
+                        <span>Stop Dist (%)</span>
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={stopPct}
+                          onChange={(e) => setStopPct(Number(e.target.value) || 0)}
+                          className="h-9 rounded-lg border border-border-input bg-canvas px-3 font-mono text-sm tabular-nums text-fg outline-none focus:border-buy"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <div className="ob-kpi-tile flex items-baseline justify-between">
+                    <span className="text-xs text-fg-muted">Suggested Qty</span>
+                    <span className="font-mono text-2xl font-bold tabular-nums text-profit">
+                      {suggestedQty.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="space-y-1.5 text-xs tabular-nums">
                     <div className="flex justify-between">
                       <span className="text-fg-muted">Active Symbol</span>
-                      <span className="text-fg">{activeSymbol}</span>
+                      <span className="font-mono font-semibold text-fg">{activeSymbol}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-fg-muted">Max Risk Amount</span>
-                      <span className="text-warning">{maxRiskAmt.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-fg-muted">Suggested Qty</span>
-                      <span className="font-bold text-profit">{suggestedQty}</span>
+                      <span className="text-fg-muted">Max Risk Budget</span>
+                      <span className="font-mono font-semibold text-warning">{maxRiskAmt.toFixed(2)}</span>
                     </div>
                     {riskStatus && (
-                      <div className="flex justify-between pt-1 text-[10px]">
-                        <span className="text-fg-muted">Breaker</span>
-                        <span className={riskStatus.breaker_tripped ? "text-destructive" : "text-profit"}>
+                      <div className="flex justify-between border-t border-border-subtle pt-2">
+                        <span className="text-fg-muted">Circuit Breaker</span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-mono text-[10.5px] font-semibold ${
+                            riskStatus.breaker_tripped
+                              ? "bg-destructive/15 text-destructive"
+                              : "bg-profit/15 text-profit"
+                          }`}
+                        >
                           {riskStatus.breaker_tripped ? "TRIPPED" : "READY"}
                         </span>
                       </div>

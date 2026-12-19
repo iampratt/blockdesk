@@ -93,37 +93,37 @@ export function PortfolioAllocatorPanel({
   };
 
   return (
-    <div className="border border-border-subtle bg-surface p-4 font-mono text-xs">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <div className="ob-card p-5 text-xs">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-buy" />
-          <h3 className="text-sm font-bold text-fg">
-            Portfolio Risk-Parity Allocator & Correlation Matrix
+          <h3 className="text-sm font-semibold text-fg">
+            Portfolio Risk-Parity Allocator &amp; Correlation Matrix
           </h3>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {data && data.allocations.length > 0 && (
             <>
               <button
                 type="button"
                 onClick={exportCsv}
-                className="flex items-center gap-1 border border-border-subtle bg-canvas px-2 py-0.5 text-[9.5px] font-semibold text-fg-secondary hover:border-border-input hover:text-fg"
+                className="flex items-center gap-1 rounded-md border border-border-input bg-canvas px-2.5 py-1 text-[11px] font-medium text-fg-secondary transition-colors hover:text-fg"
               >
-                <Download className="h-3 w-3" />
+                <Download className="h-3.5 w-3.5" />
                 CSV
               </button>
               <button
                 type="button"
                 onClick={exportJson}
-                className="flex items-center gap-1 border border-border-subtle bg-canvas px-2 py-0.5 text-[9.5px] font-semibold text-fg-secondary hover:border-border-input hover:text-fg"
+                className="flex items-center gap-1 rounded-md border border-border-input bg-canvas px-2.5 py-1 text-[11px] font-medium text-fg-secondary transition-colors hover:text-fg"
               >
-                <Download className="h-3 w-3" />
+                <Download className="h-3.5 w-3.5" />
                 JSON
               </button>
             </>
           )}
           {data && (
-            <span className="border border-profit/40 bg-profit/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-profit">
+            <span className="rounded-full border border-profit/35 bg-profit/10 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-profit">
               {data.source} · {data.lookback}
             </span>
           )}
@@ -131,8 +131,9 @@ export function PortfolioAllocatorPanel({
       </div>
 
       {loading ? (
-        <div className="py-8 text-center text-fg-muted">
-          Computing real 6-month volatility & cross-market correlations…
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="ob-skeleton h-40" />
+          <div className="ob-skeleton h-40" />
         </div>
       ) : !data || data.allocations.length === 0 ? (
         <div className="py-8 text-center text-fg-muted">
