@@ -11,9 +11,6 @@ import {
   LayoutGrid,
   Moon,
   Newspaper,
-  OctagonAlert,
-  RefreshCw,
-  Search,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -21,17 +18,23 @@ import {
   Sun,
 } from "lucide-react";
 import { BestPicksView } from "@/components/BestPicksView";
+import { ChartBestStrategyStrip, ChartStrategyRail } from "@/components/ChartStrategyAdvisor";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
 import { EdgeReportView } from "@/components/EdgeReportView";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { JournalView } from "@/components/JournalView";
+import { PaperTradeTicket } from "@/components/PaperTradeTicket";
 import { PortfolioAllocatorPanel } from "@/components/PortfolioAllocatorPanel";
 import { RiskMeterPanel } from "@/components/RiskMeterPanel";
 import { SettingsDoctorView } from "@/components/SettingsDoctorView";
+import { ShortcutCheatSheet } from "@/components/ShortcutCheatSheet";
+import { StrategyPlaybookModal } from "@/components/StrategyPlaybookModal";
 import { StrategyVaultView } from "@/components/StrategyVaultView";
 import { TerminalView } from "@/components/TerminalView";
+import { TopBar } from "@/components/TopBar";
 import { WatchlistAlertsPanel } from "@/components/WatchlistAlertsPanel";
 import { fmtPx } from "@/lib/format";
+import { TOTAL_STRATEGY_COUNT, type ScoredStrategy } from "@/lib/strategyCatalog";
 import {
   DEFAULT_WATCHLIST,
   loadAlerts,
@@ -57,7 +60,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { key: "TERM", label: "Order Block Terminal", icon: LayoutGrid },
   { key: "PICKS", label: "Best Setups Right Now", icon: Sparkles },
-  { key: "STRAT", label: "Strategy Vault (18)", icon: BookMarked },
+  { key: "STRAT", label: `Strategy Vault (${TOTAL_STRATEGY_COUNT})`, icon: BookMarked },
   { key: "CH", label: "Full Chart & News", icon: CandlestickChart },
   { key: "EDGE", label: "Edge Report & Lab", icon: BarChart3 },
   { key: "RSK", label: "Risk Meter & Sizing", icon: ShieldCheck },
@@ -106,7 +109,12 @@ export default function BlockdeskApp() {
   const [watchlist, setWatchlist] = useState<string[]>(DEFAULT_WATCHLIST);
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const [watchDrawerOpen, setWatchDrawerOpen] = useState(false);
+  const [ticketOpen, setTicketOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [chartRailTab, setChartRailTab] = useState<"strategies" | "news">("strategies");
+  const [chartModalItem, setChartModalItem] = useState<ScoredStrategy | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const pendingGoRef = useRef(false);
 
   // Hydrate persisted preferences, watchlist & alerts on mount
   useEffect(() => {
@@ -117,12 +125,34 @@ export default function BlockdeskApp() {
     if (p.market === "all" || p.market === "india" || p.market === "us" || p.market === "crypto") setMarket(p.market);
     if (p.mode) setMode(p.mode);
     setHydrated(true);
+    // Optional SQLite sync pull when FastAPI backend is reachable
+    fetch(`${API}/api/state/sync`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { watchlist?: string[] | null; alerts?: PriceAlert[] | null; prefs?: { theme?: "dark" | "light"; market?: "all" | "india" | "us" | "crypto"; mode?: TradingMode } | null } | null) => {
+        if (!d) return;
+        if (Array.isArray(d.watchlist) && d.watchlist.length > 0) {
+          setWatchlist(d.watchlist);
+          saveWatchlist(d.watchlist);
+        }
+        if (Array.isArray(d.alerts) && d.alerts.length > 0) {
+          setAlerts(d.alerts);
+          saveAlerts(d.alerts);
+        }
+        if (d.prefs?.theme === "light" || d.prefs?.theme === "dark") setTheme(d.prefs.theme);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
     savePrefs({ theme, market, mode });
-  }, [hydrated, theme, market, mode]);
+    // Best-effort SQLite sync push
+    fetch(`${API}/api/state/sync`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ watchlist, alerts, prefs: { theme, market, mode } }),
+    }).catch(() => {});
+  }, [hydrated, theme, market, mode, watchlist, alerts]);
 
   const toggleWatch = useCallback((sym: string) => {
     setWatchlist((prev) => {
@@ -169,6 +199,12 @@ export default function BlockdeskApp() {
         if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
           new Notification("blockdesk Price Alert", { body: msg });
         }
+        // Best-effort server-side webhook notification dispatch
+        fetch(`${API}/api/alerts/notify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ symbol: a.symbol, message: msg, price: row.ltp, direction: a.condition }),
+        }).catch(() => {});
         return { ...a, triggered: true, triggeredAt: new Date().toISOString() };
       }
       return a;
@@ -192,17 +228,65 @@ export default function BlockdeskApp() {
   }, []);
 
   useEffect(() => {
+    const goMap: Record<string, ViewKey> = {
+      t: "TERM",
+      p: "PICKS",
+      s: "STRAT",
+      c: "CH",
+      e: "EDGE",
+      r: "RSK",
+      j: "JRN",
+    };
+    let goTimer: ReturnType<typeof setTimeout> | null = null;
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         searchRef.current?.focus();
-      } else if (e.key === "Escape") {
+        return;
+      }
+      if (e.key === "Escape") {
         setKillConfirm(false);
         setWatchDrawerOpen(false);
+        setTicketOpen(false);
+        setShortcutsOpen(false);
+        setChartModalItem(null);
+        pendingGoRef.current = false;
+        return;
+      }
+      if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key === "?") {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      } else if (e.key === "t" && !pendingGoRef.current) {
+        setTicketOpen((v) => !v);
+      } else if (e.key === "w" && !pendingGoRef.current) {
+        setWatchDrawerOpen((v) => !v);
+      } else if (e.key === "g") {
+        pendingGoRef.current = true;
+        if (goTimer) clearTimeout(goTimer);
+        goTimer = setTimeout(() => {
+          pendingGoRef.current = false;
+        }, 1200);
+      } else if (pendingGoRef.current) {
+        const dest = goMap[e.key.toLowerCase()];
+        pendingGoRef.current = false;
+        if (dest) setView(dest);
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (goTimer) clearTimeout(goTimer);
+    };
   }, []);
 
   // Auto-disarm kill confirmation after 5s so accidental clicks never linger
@@ -357,166 +441,45 @@ export default function BlockdeskApp() {
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Dense Order-Block Top Bar */}
-        <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface px-2.5">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            {/* Search Input — full flexible width on mobile, fixed on sm+ */}
-            <div className="relative flex min-w-0 flex-1 items-center sm:w-48 sm:flex-none lg:w-56">
-              <Search className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-fg-muted" />
-              <input
-                ref={searchRef}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="Search instruments or strategies"
-                placeholder={`Search ${universe?.totalCount ?? 0}…`}
-                className="h-7 w-full rounded-[3px] border border-border-input bg-canvas pl-7 pr-2 font-mono text-[11px] text-fg outline-none placeholder:text-fg-muted focus:border-buy sm:pr-8"
-              />
-              <kbd className="pointer-events-none absolute right-1.5 hidden rounded border border-border-subtle bg-elevated px-1 font-mono text-[8.5px] text-fg-muted sm:inline">
-                ⌘K
-              </kbd>
-            </div>
+        <TopBar
+          search={search}
+          onSearchChange={setSearch}
+          searchRef={searchRef}
+          market={market}
+          onMarketChange={(m) => {
+            setMarket(m);
+            setSector("all");
+          }}
+          sideFilter={sideFilter}
+          onSideFilterChange={setSideFilter}
+          sector={sector}
+          onSectorChange={setSector}
+          sortMode={sortMode}
+          onSortModeChange={setSortMode}
+          universe={universe}
+          clockUtc={clockUtc}
+          watchlistCount={watchlist.length}
+          refreshing={refreshing}
+          killConfirm={killConfirm}
+          onOpenWatchlist={() => setWatchDrawerOpen(true)}
+          onOpenTicket={() => setTicketOpen(true)}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
+          onForceRefresh={() => loadUniverse(true)}
+          onTriggerKill={triggerKill}
+        />
 
-            {/* Market Pills */}
-            <div className="hidden items-center overflow-hidden rounded-[3px] border border-border-subtle bg-canvas lg:flex">
-              {(
-                [
-                  ["all", "ALL"],
-                  ["india", "IN"],
-                  ["us", "US"],
-                  ["crypto", "CRYPTO"],
-                ] as const
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => {
-                    setMarket(m);
-                    setSector("all");
-                  }}
-                  className={`h-7 px-2 font-mono text-[10px] font-semibold transition-colors ${
-                    market === m ? "bg-elevated text-fg" : "text-fg-muted hover:text-fg-secondary"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {/* All / Bullish / Bearish Filter Pills */}
-            <div className="hidden items-center gap-1 sm:flex">
-              <button
-                type="button"
-                onClick={() => setSideFilter("all")}
-                className={`h-7 rounded-[3px] border px-2 font-mono text-[10px] tabular-nums ${
-                  sideFilter === "all"
-                    ? "border-border-input bg-elevated text-fg"
-                    : "border-border-subtle bg-canvas text-fg-muted"
-                }`}
-              >
-                All <span className="font-bold">{universe?.totalCount ?? 0}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSideFilter("bull")}
-                className={`h-7 rounded-[3px] border px-2 font-mono text-[10px] tabular-nums ${
-                  sideFilter === "bull"
-                    ? "border-profit/60 bg-profit/15 text-profit"
-                    : "border-border-subtle bg-canvas text-profit/85"
-                }`}
-              >
-                • Bullish <span className="font-bold">{universe?.bullCount ?? 0}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSideFilter("bear")}
-                className={`h-7 rounded-[3px] border px-2 font-mono text-[10px] tabular-nums ${
-                  sideFilter === "bear"
-                    ? "border-loss/60 bg-loss/15 text-loss"
-                    : "border-border-subtle bg-canvas text-loss/85"
-                }`}
-              >
-                • Bearish <span className="font-bold">{universe?.bearCount ?? 0}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            {/* Sector Dropdown */}
-            <select
-              value={sector}
-              onChange={(e) => setSector(e.target.value)}
-              className="hidden h-7 rounded-[3px] border border-border-input bg-canvas px-2 font-mono text-[10px] text-fg md:block"
-            >
-              <option value="all">All Sectors ({universe?.totalCount ?? 0})</option>
-              {(universe?.sectors ?? []).map((s) => (
-                <option key={s.sector} value={s.sector}>
-                  {s.sector} ({s.count})
-                </option>
-              ))}
-            </select>
-
-            {/* Sort Dropdown — shown sm+ so mobile search has full room */}
-            <select
-              value={sortMode}
-              onChange={(e) => setSortMode(e.target.value as SortMode)}
-              aria-label="Sort order"
-              className="hidden h-7 rounded-[3px] border border-border-input bg-canvas px-2 font-mono text-[10px] text-fg sm:block"
-            >
-              <option value="MAX_GAINS">Sort: Max Gains</option>
-              <option value="SETUP_SCORE">Sort: Setup Score</option>
-              <option value="FLOW_SCORE">Sort: Strongest Flow</option>
-            </select>
-
-            {/* Honest Feed Badge + Clock */}
-            <div
-              title={universe?.sourceNote ?? "Feed status"}
-              className={`hidden h-7 items-center gap-1.5 rounded-[3px] border px-2 font-mono text-[10px] font-semibold tabular-nums xl:flex ${
-                universe?.source === "LIVE"
-                  ? "border-profit/45 bg-profit/12 text-profit"
-                  : "border-warning/45 bg-warning/10 text-warning"
-              }`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${universe?.source === "LIVE" ? "bg-profit" : "bg-warning"}`} />
-              <span>
-                {universe?.source === "LIVE" ? `LIVE ${universe.liveCount}` : "SAMPLE"} · {clockUtc}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setWatchDrawerOpen(true)}
-              title="Watchlist & Price Alerts"
-              aria-label="Open Watchlist and Price Alerts"
-              className="flex h-7 shrink-0 items-center gap-1 rounded-[3px] border border-warning/40 bg-warning/10 px-2 font-mono text-[10px] font-bold text-warning hover:bg-warning/20"
-            >
-              <Star className="h-3 w-3 fill-warning" />
-              <span className="tabular-nums">{watchlist.length}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => loadUniverse(true)}
-              title="Force Refresh Live Quotes"
-              className="flex h-7 w-7 items-center justify-center rounded-[3px] border border-border-subtle bg-canvas text-fg-secondary hover:border-border-input hover:text-fg"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            </button>
-
-            <button
-              type="button"
-              onClick={triggerKill}
-              title={killConfirm ? "Click again to confirm emergency freeze (Esc cancels)" : "Emergency freeze kill switch"}
-              className={`flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[3px] border px-2 font-mono text-[10px] font-bold uppercase ${
-                killConfirm
-                  ? "border-destructive bg-destructive text-white"
-                  : "border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20"
-              }`}
-            >
-              <OctagonAlert className="h-3 w-3" />
-              {killConfirm ? "CONFIRM?" : "FREEZE"}
+        {/* Fail-closed banner when upstream live feed falls back to demo/sample data */}
+        {universe?.source === "SAMPLE" && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-2 border-b border-warning/40 bg-warning/10 px-3 py-1 font-mono text-[10px] font-semibold text-warning"
+          >
+            <span>DEMO / RESEARCH-ONLY FEED ACTIVE — Live quotes unreachable; do not treat prices as executable.</span>
+            <button type="button" onClick={() => loadUniverse(true)} className="shrink-0 underline">
+              Retry live
             </button>
           </div>
-        </header>
+        )}
 
         {/* Live Global Index Tape */}
         {universe?.indices && universe.indices.length > 0 && (
@@ -594,7 +557,7 @@ export default function BlockdeskApp() {
               }`}
             >
               <BookMarked className="h-3 w-3" />
-              Strategy Vault (18)
+              Strategy Vault ({TOTAL_STRATEGY_COUNT})
             </button>
           </div>
         </div>
@@ -645,6 +608,7 @@ export default function BlockdeskApp() {
                 setActiveSymbol(sym);
                 setView("CH");
               }}
+              onOpenTicket={() => setTicketOpen(true)}
             />
           )}
 
@@ -727,44 +691,77 @@ export default function BlockdeskApp() {
                     </button>
                   </div>
                 </div>
+                <ChartBestStrategyStrip chart={chart} onSelect={(item) => setChartModalItem(item)} />
                 <div className="min-h-0 flex-1">
                   <ChartWorkspace data={chart} showEma={showEma} showVwap={showVwap} showSmc={showSmc} />
                 </div>
               </div>
 
-              {/* Right News & Levels Rail */}
+              {/* Right Strategy Advisor & News Rail */}
               <aside className="hidden w-72 shrink-0 flex-col border-l border-border-subtle bg-surface lg:flex">
-                <div className="flex items-center gap-1.5 border-b border-border-subtle px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-fg-secondary">
-                  <Newspaper className="h-3.5 w-3.5 text-profit" />
-                  <span>Live Headlines ({activeSymbol.split(":")[1] ?? activeSymbol})</span>
+                <div className="grid shrink-0 grid-cols-2 border-b border-border-subtle font-mono text-[9.5px] font-bold uppercase">
+                  <button
+                    type="button"
+                    onClick={() => setChartRailTab("strategies")}
+                    className={`py-2 transition-colors ${
+                      chartRailTab === "strategies"
+                        ? "border-b-2 border-profit bg-canvas text-profit"
+                        : "text-fg-muted hover:text-fg"
+                    }`}
+                  >
+                    Strategies ({TOTAL_STRATEGY_COUNT})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChartRailTab("news")}
+                    className={`flex items-center justify-center gap-1 py-2 transition-colors ${
+                      chartRailTab === "news"
+                        ? "border-b-2 border-profit bg-canvas text-profit"
+                        : "text-fg-muted hover:text-fg"
+                    }`}
+                  >
+                    <Newspaper className="h-3 w-3" />
+                    Headlines
+                  </button>
                 </div>
-                <div className="flex-1 overflow-y-auto p-2">
-                  {news.length === 0 ? (
-                    <div className="p-2 font-mono text-[10px] text-fg-muted">
-                      No recent RSS headlines returned for this ticker.
-                    </div>
-                  ) : (
-                    <div className="flex flex-col gap-2">
-                      {news.map((item, i) => (
-                        <a
-                          key={i}
-                          href={item.link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="group flex flex-col gap-1 border border-border-subtle bg-canvas p-2 transition-colors hover:border-border-input"
-                        >
-                          <div className="flex items-start justify-between gap-1 text-[11px] leading-snug text-fg group-hover:text-profit">
-                            <span>{item.title}</span>
-                            <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 opacity-50" />
-                          </div>
-                          <div className="font-mono text-[9px] text-fg-muted">
-                            {item.source} · {item.pubDate ? item.pubDate.slice(0, 16) : ""}
-                          </div>
-                        </a>
-                      ))}
-                    </div>
-                  )}
-                </div>
+
+                {chartRailTab === "strategies" ? (
+                  <div className="min-h-0 flex-1 overflow-hidden">
+                    <ChartStrategyRail
+                      chart={chart}
+                      onOpenTicket={() => setTicketOpen(true)}
+                      onOpenEdgeLab={() => setView("EDGE")}
+                    />
+                  </div>
+                ) : (
+                  <div className="flex-1 overflow-y-auto p-2">
+                    {news.length === 0 ? (
+                      <div className="p-2 font-mono text-[10px] text-fg-muted">
+                        No recent RSS headlines returned for this ticker.
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-2">
+                        {news.map((item, i) => (
+                          <a
+                            key={i}
+                            href={item.link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="group flex flex-col gap-1 border border-border-subtle bg-canvas p-2 transition-colors hover:border-border-input"
+                          >
+                            <div className="flex items-start justify-between gap-1 text-[11px] leading-snug text-fg group-hover:text-profit">
+                              <span>{item.title}</span>
+                              <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 opacity-50" />
+                            </div>
+                            <div className="font-mono text-[9px] text-fg-muted">
+                              {item.source} · {item.pubDate ? item.pubDate.slice(0, 16) : ""}
+                            </div>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </aside>
             </div>
           )}
@@ -877,10 +874,40 @@ export default function BlockdeskApp() {
           onToggleWatch={toggleWatch}
           onAddAlert={addAlert}
           onDeleteAlert={deleteAlert}
+          onImportState={(wl, al) => {
+            setWatchlist(wl);
+            saveWatchlist(wl);
+            setAlerts(al);
+            saveAlerts(al);
+          }}
           onOpenChart={(sym) => {
             setActiveSymbol(sym);
             setView("CH");
           }}
+        />
+      )}
+
+      {ticketOpen && (
+        <PaperTradeTicket
+          symbol={activeSymbol}
+          lastPrice={lastCandle?.close ?? universe?.rows.find((r) => r.symbol === activeSymbol)?.ltp ?? null}
+          capital={capital}
+          defaultRiskPct={riskPct}
+          apiBase={API}
+          onClose={() => setTicketOpen(false)}
+        />
+      )}
+
+      {shortcutsOpen && <ShortcutCheatSheet onClose={() => setShortcutsOpen(false)} />}
+
+      {chartModalItem && (
+        <StrategyPlaybookModal
+          strategy={chartModalItem.strategy}
+          scored={chartModalItem}
+          symbol={chart?.symbol ?? activeSymbol}
+          onClose={() => setChartModalItem(null)}
+          onOpenTicket={() => setTicketOpen(true)}
+          onOpenEdgeLab={() => setView("EDGE")}
         />
       )}
     </div>

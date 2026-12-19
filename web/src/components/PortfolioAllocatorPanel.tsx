@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Layers } from "lucide-react";
+import { Download, Layers } from "lucide-react";
 
 interface AllocationRow {
   symbol: string;
@@ -57,6 +57,41 @@ export function PortfolioAllocatorPanel({
     return "rgba(115,168,255,0.18)";
   };
 
+  const exportCsv = () => {
+    if (!data || data.allocations.length === 0) return;
+    const header = "symbol,ticker,period_ret_pct,ann_vol_pct,risk_parity_weight_pct,suggested_capital";
+    const lines = data.allocations.map((r) =>
+      [
+        r.symbol,
+        r.ticker,
+        r.periodRetPct.toFixed(2),
+        r.annVolPct.toFixed(2),
+        r.riskParityWeightPct.toFixed(2),
+        Math.round((capital * r.riskParityWeightPct) / 100),
+      ].join(",")
+    );
+    const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "blockdesk-risk-parity.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportJson = () => {
+    if (!data) return;
+    const blob = new Blob([JSON.stringify({ capital, exportedAt: new Date().toISOString(), ...data }, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "blockdesk-risk-parity.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="border border-border-subtle bg-surface p-4 font-mono text-xs">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -66,11 +101,33 @@ export function PortfolioAllocatorPanel({
             Portfolio Risk-Parity Allocator & Correlation Matrix
           </h3>
         </div>
-        {data && (
-          <span className="border border-profit/40 bg-profit/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-profit">
-            {data.source} · {data.lookback}
-          </span>
-        )}
+        <div className="flex items-center gap-1.5">
+          {data && data.allocations.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={exportCsv}
+                className="flex items-center gap-1 border border-border-subtle bg-canvas px-2 py-0.5 text-[9.5px] font-semibold text-fg-secondary hover:border-border-input hover:text-fg"
+              >
+                <Download className="h-3 w-3" />
+                CSV
+              </button>
+              <button
+                type="button"
+                onClick={exportJson}
+                className="flex items-center gap-1 border border-border-subtle bg-canvas px-2 py-0.5 text-[9.5px] font-semibold text-fg-secondary hover:border-border-input hover:text-fg"
+              >
+                <Download className="h-3 w-3" />
+                JSON
+              </button>
+            </>
+          )}
+          {data && (
+            <span className="border border-profit/40 bg-profit/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-profit">
+              {data.source} · {data.lookback}
+            </span>
+          )}
+        </div>
       </div>
 
       {loading ? (

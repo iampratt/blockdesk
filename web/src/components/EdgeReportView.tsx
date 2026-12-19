@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Download, ShieldCheck } from "lucide-react";
+import { STRATEGY_LIBRARY } from "@/lib/strategies";
 import type { BacktestMetrics } from "@/lib/types";
 
 interface RuleTrend {
@@ -74,6 +76,8 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
   const [strategy, setStrategy] = useState("smc_ob_retest");
   const [btResult, setBtResult] = useState<{ full: BacktestMetrics; out_of_sample: BacktestMetrics } | null>(null);
   const [running, setRunning] = useState(false);
+  const [checkingLa, setCheckingLa] = useState(false);
+  const [lookahead, setLookahead] = useState<{ ok: boolean; detail: string; mismatches?: number } | null>(null);
   const [edge, setEdge] = useState<EdgePayload | null>(null);
   const [loadingEdge, setLoadingEdge] = useState(true);
 
@@ -99,6 +103,38 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
     }
   };
 
+  const runLookahead = async () => {
+    setCheckingLa(true);
+    setLookahead(null);
+    try {
+      const res = await fetch(`${apiBase}/api/backtest/lookahead`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symbol: activeSymbol, strategy, timeframe: "5m", source: "demo" }),
+      });
+      if (res.ok) {
+        setLookahead(await res.json());
+      } else {
+        setLookahead({ ok: false, detail: `Lookahead endpoint returned HTTP ${res.status} (start FastAPI server for full Python check).` });
+      }
+    } catch {
+      setLookahead({ ok: false, detail: "FastAPI backend offline — start FastAPI on :8000 to run truncation-invariance lookahead checks." });
+    } finally {
+      setCheckingLa(false);
+    }
+  };
+
+  const exportEdgeJson = () => {
+    const payload = { exportedAt: new Date().toISOString(), symbol: activeSymbol, strategy, backtest: btResult, lookahead, edge };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `blockdesk-edge-${strategy}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="flex h-full flex-col gap-3 overflow-y-auto p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
@@ -122,17 +158,18 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={strategy}
             onChange={(e) => setStrategy(e.target.value)}
+            aria-label="Select strategy to backtest"
             className="border border-border-input bg-surface px-2 py-1 font-mono text-xs text-fg"
           >
-            <option value="smc_ob_retest">smc_ob_retest</option>
-            <option value="fvg_fill">fvg_fill</option>
-            <option value="orb">orb</option>
-            <option value="vwap_mr">vwap_mr</option>
-            <option value="ema_swing">ema_swing</option>
+            {STRATEGY_LIBRARY.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.id} ({s.mode})
+              </option>
+            ))}
           </select>
           <button
             type="button"
@@ -142,8 +179,37 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
           >
             {running ? "RUNNING…" : `RUN BACKTEST (${activeSymbol})`}
           </button>
+          <button
+            type="button"
+            onClick={runLookahead}
+            disabled={checkingLa}
+            className="flex items-center gap-1 border border-buy/45 bg-buy/10 px-2.5 py-1 font-mono text-xs font-semibold text-buy hover:bg-buy/20 disabled:opacity-50"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {checkingLa ? "CHECKING…" : "LOOKAHEAD CHECK"}
+          </button>
+          <button
+            type="button"
+            onClick={exportEdgeJson}
+            className="flex items-center gap-1 border border-border-subtle bg-canvas px-2 py-1 font-mono text-xs text-fg-secondary hover:border-border-input hover:text-fg"
+          >
+            <Download className="h-3.5 w-3.5" />
+            JSON
+          </button>
         </div>
       </div>
+
+      {lookahead && (
+        <div
+          className={`border p-2.5 font-mono text-[11px] ${
+            lookahead.ok
+              ? "border-profit/45 bg-profit/10 text-profit"
+              : "border-warning/45 bg-warning/10 text-warning"
+          }`}
+        >
+          {lookahead.detail}
+        </div>
+      )}
 
       {btResult && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

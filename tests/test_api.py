@@ -17,7 +17,7 @@ def test_health_and_mode_are_paper_default() -> None:
 
 
 def test_chart_returns_candles_and_causal_smc_zones() -> None:
-    res = client.get("/api/chart/NSE:NIFTY")
+    res = client.get("/api/chart/NSE:NIFTY?source=demo")
     assert res.status_code == 200
     data = res.json()
     assert len(data["candles"]) == 160

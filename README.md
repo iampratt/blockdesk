@@ -11,7 +11,7 @@ Multi-market, event-driven trading suite for **India (NSE/BSE)**, **US stocks/op
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]" fastapi uvicorn httpx
+pip install -e ".[api,dev]"
 
 # Verify environment & live-gate safety
 bd doctor --json

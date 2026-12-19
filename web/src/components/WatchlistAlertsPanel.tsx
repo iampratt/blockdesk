@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Bell, BellRing, Plus, Star, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Bell, BellRing, Download, Plus, Star, Trash2, Upload, X } from "lucide-react";
 import { fmtPx } from "@/lib/format";
 import type { PriceAlert } from "@/lib/persistence";
 import type { StockFlowRow } from "@/lib/universe";
@@ -14,6 +14,7 @@ interface Props {
   onToggleWatch: (symbol: string) => void;
   onAddAlert: (alert: Omit<PriceAlert, "id" | "triggered" | "createdAt">) => void;
   onDeleteAlert: (id: string) => void;
+  onImportState?: (watchlist: string[], alerts: PriceAlert[]) => void;
   onOpenChart: (symbol: string) => void;
 }
 
@@ -25,12 +26,15 @@ export function WatchlistAlertsPanel({
   onToggleWatch,
   onAddAlert,
   onDeleteAlert,
+  onImportState,
   onOpenChart,
 }: Props) {
   const [symbol, setSymbol] = useState(watchlist[0] ?? "NSE:RELIANCE");
   const [condition, setCondition] = useState<"above" | "below">("above");
   const [targetPrice, setTargetPrice] = useState("");
   const [note, setNote] = useState("");
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
   const rowMap = new Map(rows.map((r) => [r.symbol, r]));
   const selectedRow = rowMap.get(symbol);
@@ -50,6 +54,36 @@ export function WatchlistAlertsPanel({
     }
   };
 
+  const exportBackup = () => {
+    const blob = new Blob(
+      [JSON.stringify({ exportedAt: new Date().toISOString(), watchlist, alerts }, null, 2)],
+      { type: "application/json" }
+    );
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "blockdesk-watchlist-alerts.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    setSyncMsg("Exported JSON backup.");
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !onImportState) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as { watchlist?: string[]; alerts?: PriceAlert[] };
+      const wl = Array.isArray(parsed.watchlist) ? parsed.watchlist.filter((s) => typeof s === "string") : watchlist;
+      const al = Array.isArray(parsed.alerts) ? parsed.alerts : alerts;
+      onImportState(wl, al);
+      setSyncMsg(`Imported ${wl.length} symbols & ${al.length} alerts.`);
+    } catch {
+      setSyncMsg("Invalid JSON backup file.");
+    } finally {
+      e.target.value = "";
+    }
+  };
+
   return (
     <div
       role="dialog"
@@ -62,6 +96,29 @@ export function WatchlistAlertsPanel({
           <span>Watchlist & Alerts</span>
         </div>
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={exportBackup}
+            title="Export JSON backup"
+            aria-label="Export Watchlist JSON backup"
+            className="flex items-center gap-1 border border-border-subtle px-1.5 py-0.5 text-[9px] text-fg-secondary hover:text-fg"
+          >
+            <Download className="h-3 w-3" />
+          </button>
+          {onImportState && (
+            <>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                title="Import JSON backup"
+                aria-label="Import Watchlist JSON backup"
+                className="flex items-center gap-1 border border-border-subtle px-1.5 py-0.5 text-[9px] text-fg-secondary hover:text-fg"
+              >
+                <Upload className="h-3 w-3" />
+              </button>
+              <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={handleImportFile} />
+            </>
+          )}
           <button
             type="button"
             onClick={requestNotif}
@@ -81,6 +138,12 @@ export function WatchlistAlertsPanel({
           </button>
         </div>
       </div>
+
+      {syncMsg && (
+        <div className="border-b border-border-subtle bg-elevated/60 px-3 py-1 text-[9.5px] text-profit">
+          {syncMsg}
+        </div>
+      )}
 
       <div className="flex-1 space-y-4 overflow-y-auto p-3 text-xs">
         {/* Saved Watchlist */}

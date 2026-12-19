@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookMarked, Flame, ShieldAlert } from "lucide-react";
-import type { StrategyDefinition } from "@/lib/strategies";
+import { AlertTriangle, BookMarked, Flame, ShieldAlert } from "lucide-react";
+import { ALL_STRATEGIES, TOTAL_STRATEGY_COUNT, type RichStrategy } from "@/lib/strategyCatalog";
 import type { StrategyIntelligencePayload } from "@/lib/strategyScan";
 import type { TradingMode } from "@/lib/universe";
+import { StrategyPlaybookModal } from "./StrategyPlaybookModal";
 
 interface Props {
   search: string;
@@ -14,10 +15,11 @@ interface Props {
   onChangeMode: (m: TradingMode) => void;
   onOpenPicks: () => void;
   onOpenChart: (symbol: string) => void;
+  onOpenTicket?: () => void;
 }
 
 const MODES: Array<{ key: TradingMode; label: string }> = [
-  { key: "all", label: "All (18)" },
+  { key: "all", label: `All (${TOTAL_STRATEGY_COUNT})` },
   { key: "intraday", label: "Intraday" },
   { key: "interday", label: "Interday" },
   { key: "longterm", label: "Long-Term" },
@@ -26,10 +28,21 @@ const MODES: Array<{ key: TradingMode; label: string }> = [
   { key: "crypto", label: "Crypto" },
 ];
 
-export function StrategyVaultView({ search, mode, market, apiBase, onChangeMode, onOpenPicks, onOpenChart }: Props) {
+export function StrategyVaultView({
+  search,
+  mode,
+  market,
+  apiBase,
+  onChangeMode,
+  onOpenPicks,
+  onOpenChart,
+  onOpenTicket,
+}: Props) {
   const [data, setData] = useState<StrategyIntelligencePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [styleFilter, setStyleFilter] = useState<string>("all");
+  const [selectedStrategy, setSelectedStrategy] = useState<RichStrategy | null>(null);
+  const [onlyExecutable, setOnlyExecutable] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -48,12 +61,23 @@ export function StrategyVaultView({ search, mode, market, apiBase, onChangeMode,
     };
   }, [apiBase, mode, market]);
 
-  const allStrats: StrategyDefinition[] = data?.allStrategies ?? [];
   const q = search.trim().toLowerCase();
-  const filteredVault = allStrats.filter((s) => {
-    if (mode !== "all" && s.mode !== mode) return false;
+  const filteredVault: RichStrategy[] = ALL_STRATEGIES.filter((s) => {
+    if (mode !== "all" && s.mode !== mode && s.modeFit[mode] < 80) return false;
     if (styleFilter !== "all" && s.style !== styleFilter) return false;
-    if (q && !s.name.toLowerCase().includes(q) && !s.style.toLowerCase().includes(q) && !s.summary.toLowerCase().includes(q) && !s.mode.toLowerCase().includes(q)) return false;
+    if (onlyExecutable && !s.executableInEngine) return false;
+    if (
+      q &&
+      !s.name.toLowerCase().includes(q) &&
+      !s.shortName.toLowerCase().includes(q) &&
+      !s.style.toLowerCase().includes(q) &&
+      !s.sourceTag.toLowerCase().includes(q) &&
+      !s.indicators.toLowerCase().includes(q) &&
+      !s.summary.toLowerCase().includes(q) &&
+      !s.mode.toLowerCase().includes(q)
+    ) {
+      return false;
+    }
     return true;
   });
 
@@ -64,15 +88,15 @@ export function StrategyVaultView({ search, mode, market, apiBase, onChangeMode,
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border border-border-subtle bg-surface/95 p-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <BookMarked className="h-4 w-4 text-buy" />
             <h2 className="text-sm font-bold text-fg">Strategy Vault & Live Regime Leaderboard</h2>
-            <span className="border border-border-input bg-elevated px-1.5 py-0.5 text-[9px] font-bold text-fg-secondary">
-              {allStrats.length || 18} RESEARCHED STRATEGIES
+            <span className="border border-profit/45 bg-profit/12 px-1.5 py-0.5 text-[9px] font-bold text-profit">
+              {TOTAL_STRATEGY_COUNT} TRADINGVIEW & QUANT STRATEGIES
             </span>
           </div>
           <p className="mt-0.5 text-[10.5px] text-fg-muted">
-            Complete rule library for Intraday, Interday, Long-Term, ETFs, Options, and Crypto — benchmarked live on current market regimes.
+            Hover any card for quick preview, or click to open the full Playbook popup with mode fit matrix &amp; &quot;What To Do When…&quot; rules.
           </p>
         </div>
 
@@ -104,19 +128,32 @@ export function StrategyVaultView({ search, mode, market, apiBase, onChangeMode,
           ))}
         </div>
 
-        <select
-          value={styleFilter}
-          onChange={(e) => setStyleFilter(e.target.value)}
-          className="border border-border-input bg-surface px-2 py-1 text-[10px] text-fg"
-        >
-          <option value="all">All Styles</option>
-          <option value="Momentum">Momentum</option>
-          <option value="Mean Reversion">Mean Reversion</option>
-          <option value="Smart Money">Smart Money</option>
-          <option value="Breakout">Breakout</option>
-          <option value="Rotation">Rotation</option>
-          <option value="Income / Vol">Income / Vol</option>
-        </select>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setOnlyExecutable((v) => !v)}
+            className={`border px-2 py-1 text-[10px] font-semibold ${
+              onlyExecutable
+                ? "border-buy bg-buy/15 text-buy"
+                : "border-border-subtle bg-surface text-fg-muted hover:text-fg"
+            }`}
+          >
+            Engine Backtestable (18)
+          </button>
+          <select
+            value={styleFilter}
+            onChange={(e) => setStyleFilter(e.target.value)}
+            className="border border-border-input bg-surface px-2 py-1 text-[10px] text-fg"
+          >
+            <option value="all">All Styles ({filteredVault.length})</option>
+            <option value="Momentum">Momentum</option>
+            <option value="Mean Reversion">Mean Reversion</option>
+            <option value="Smart Money">Smart Money</option>
+            <option value="Breakout">Breakout</option>
+            <option value="Rotation">Rotation</option>
+            <option value="Income / Vol">Income / Vol</option>
+          </select>
+        </div>
       </div>
 
       {/* Live Leaderboard Table */}
@@ -182,24 +219,44 @@ export function StrategyVaultView({ search, mode, market, apiBase, onChangeMode,
         </div>
       </div>
 
-      {/* Complete Strategy Vault Cards */}
+      {/* Complete Strategy Vault Cards (All 122) */}
       <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
         {filteredVault.map((s) => {
           const live = liveById.get(s.id);
           return (
-            <div key={s.id} className="flex flex-col justify-between border border-border-subtle bg-surface/95 p-3">
-              <div>
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setSelectedStrategy(s)}
+              title={`${s.summary}\n\nClick for full "What To Do When…" Playbook`}
+              className="group flex flex-col justify-between border border-border-subtle bg-surface/95 p-3 text-left transition-colors hover:border-profit/60 hover:bg-elevated/35"
+            >
+              <div className="w-full">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1">
                       <span className="border border-buy/40 bg-buy/10 px-1.5 py-[1px] text-[8px] font-bold uppercase text-buy">
                         {s.mode}
                       </span>
                       <span className="border border-border-subtle px-1.5 py-[1px] text-[8px] uppercase text-fg-secondary">
                         {s.style}
                       </span>
+                      <span className="border border-warning/35 bg-warning/8 px-1.5 py-[1px] text-[8px] text-warning">
+                        {s.popularity}
+                      </span>
+                      {s.executableInEngine && (
+                        <span className="border border-profit/45 bg-profit/10 px-1.5 py-[1px] text-[8px] font-bold uppercase text-profit">
+                          Backtest
+                        </span>
+                      )}
+                      {s.repaintRisk && (
+                        <span className="flex items-center gap-0.5 text-[8px] text-loss">
+                          <AlertTriangle className="h-2.5 w-2.5" />
+                          Repaint
+                        </span>
+                      )}
                     </div>
-                    <h3 className="mt-1 text-xs font-bold text-fg">{s.name}</h3>
+                    <h3 className="mt-1 text-xs font-bold text-fg group-hover:text-profit">{s.name}</h3>
                   </div>
                   <span className="shrink-0 text-[9px] text-fg-muted">{s.timeframe}</span>
                 </div>
@@ -208,20 +265,16 @@ export function StrategyVaultView({ search, mode, market, apiBase, onChangeMode,
 
                 <div className="mt-2 space-y-1 border-t border-border-subtle pt-2 text-[9.5px]">
                   <div>
+                    <span className="font-bold text-buy">TOOLS: </span>
+                    <span className="text-fg-secondary">{s.indicators}</span>
+                  </div>
+                  <div>
                     <span className="font-bold text-profit">ENTRY: </span>
                     <span className="text-fg-secondary">{s.entryRule}</span>
                   </div>
                   <div>
                     <span className="font-bold text-loss">EXIT: </span>
                     <span className="text-fg-secondary">{s.exitRule}</span>
-                  </div>
-                  <div>
-                    <span className="font-bold text-buy">BEST TIME: </span>
-                    <span className="text-fg-secondary">{s.bestSession}</span>
-                  </div>
-                  <div>
-                    <span className="font-bold text-warning">REGIMES: </span>
-                    <span className="text-fg-secondary">{s.idealRegimes.map((r) => r.replace(/_/g, " ")).join(", ")}</span>
                   </div>
                 </div>
 
@@ -231,27 +284,35 @@ export function StrategyVaultView({ search, mode, market, apiBase, onChangeMode,
                 </div>
               </div>
 
-              <div className="mt-2 border-t border-border-subtle pt-2 text-[9px] tabular-nums">
+              <div className="mt-2 w-full border-t border-border-subtle pt-2 text-[9px] tabular-nums">
                 <div className="flex items-center justify-between text-fg-muted">
-                  <span>Lit WR: {s.typicalProfile.winRateRange}</span>
+                  <span>WR: {s.typicalProfile.winRateRange}</span>
                   <span>PF: {s.typicalProfile.profitFactorRange}</span>
-                  <span>Sharpe: {s.typicalProfile.typicalSharpe}</span>
+                  <span className="font-bold text-profit group-hover:underline">Open Playbook →</span>
                 </div>
                 {live && (
                   <div className="mt-1 flex items-center justify-between text-fg">
-                    <span className="text-profit font-semibold">
+                    <span className="font-semibold text-profit">
                       LIVE: {live.avgWinRatePct.toFixed(0)}% WR · {live.avgExpectancyR >= 0 ? "+" : ""}
                       {live.avgExpectancyR.toFixed(2)}R
                     </span>
                     <span className="text-fg-muted">{live.totalTrades} trades</span>
                   </div>
                 )}
-                <div className="mt-1 truncate text-[8.5px] text-fg-muted">Ref: {s.researchRef}</div>
+                <div className="mt-1 truncate text-[8.5px] text-fg-muted">{s.sourceTag}</div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
+
+      {selectedStrategy && (
+        <StrategyPlaybookModal
+          strategy={selectedStrategy}
+          onClose={() => setSelectedStrategy(null)}
+          onOpenTicket={onOpenTicket}
+        />
+      )}
     </div>
   );
 }

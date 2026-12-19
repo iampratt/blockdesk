@@ -40,4 +40,15 @@
 ## 4. Data Sourcing & Tax Export
 - **Research-only feeds (`yfinance`):** Flagged `data_source_tier = research_only` in metadata. Blocked from live order generation.
 - **No scraped feeds:** `tvscreener` and TradingView scraping are excluded.
-- **Tax/Trade Export:** Phase 2/4 will provide per-market CSV trade-ledger exports (INR for NSE/BSE with fee/STT/stamp duty columns; USD for US stocks/options with FIFO/cost-basis fields; quote currency + timestamps UTC for crypto).
+- **Tax/Trade Export:** Per-market CSV/JSON trade-ledger exports available via `GET /api/export/journal?format=csv|json` and `GET /api/export/risk` (INR for NSE/BSE with fee/STT/stamp duty columns; USD for US stocks/options; UTC timestamps for crypto).
+
+## 5. Pre-Live Compliance Verification Checklist (Gate G)
+Run every item before ever enabling a live broker adapter (`live_enabled` remains `False` by default):
+
+- [ ] **Static IP & OPS (India / SEBI April 2026):** Confirm primary/secondary static IP registered with Zerodha/Upstox/OpenAlgo; verify `max_orders_per_minute` keeps throughput strictly `< 10 OPS`.
+- [ ] **Daily 2FA Session Expiry:** Confirm `ZerodhaKiteAdapter` fails closed when `KITE_ACCESS_TOKEN` is missing or expired (`test_broker_adapters.py`). Never store passwords or bypass 2FA.
+- [ ] **Secrets & Auth Guard:** Store broker keys in OS `keyring` / secrets manager (never `.env` committed to git). Set `BLOCKDESK_API_TOKEN` and explicit `BLOCKDESK_CORS_ORIGINS` before hosting the API outside `127.0.0.1`.
+- [ ] **Freeze-Limit Auto-Slice (NFO/BFO):** Verify `summarize_autoslice_response` handles partial child rejections and reconciles exact net quantity.
+- [ ] **Data Tier Gate:** Confirm no `research_only` feed (`demo` / Yahoo Finance) can trigger live orders (`validate_live_data_tier`).
+- [ ] **Stale-Price & Kill-Switch Fail-Closed:** Confirm `POST /api/orders` rejects stale bars (`stale_data`), rejects missing prices (`missing_market_price_load_chart_first`), deduplicates client `idempotency_key`, and trips breaker cleanly via `/api/kill`.
+- [ ] **Audit Log Integrity:** Run `bd doctor --json` and confirm `audit_chain_valid: true` with zero leaked secrets (verified locally by `test_resample_1m_parity_and_no_secret_leaks`).
