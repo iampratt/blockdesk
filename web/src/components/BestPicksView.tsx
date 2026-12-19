@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, CandlestickChart, Clock, Flame, ShieldAlert, Sparkles } from "lucide-react";
+import { ArrowUpRight, CandlestickChart, Clock, Download, Flame, ShieldAlert, Sparkles } from "lucide-react";
 import { fmtPx } from "@/lib/format";
+import { TOTAL_STRATEGY_COUNT } from "@/lib/strategyCatalog";
 import type { StrategyIntelligencePayload } from "@/lib/strategyScan";
 import type { TradingMode } from "@/lib/universe";
 
@@ -110,16 +111,23 @@ export function BestPicksView({
       </div>
 
       {/* Live Context Strip: Session Window | Dominant Regime | Winning Strategy Now */}
+      {loading && !data && (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <div className="ob-skeleton h-24" />
+          <div className="ob-skeleton h-24" />
+          <div className="ob-skeleton h-24" />
+        </div>
+      )}
       {data && (
-        <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
           {/* Session */}
-          <div className="border border-border-subtle bg-surface/95 p-3 font-mono text-[10.5px]">
-            <div className="mb-1.5 flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-wider text-fg-muted">
+          <div className="ob-card p-4 text-xs">
+            <div className="mb-1.5 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">
               <Clock className="h-3.5 w-3.5 text-buy" />
               <span>Active Market Window</span>
             </div>
-            <div className="mb-1 text-xs font-semibold text-fg">{data.session.headline}</div>
-            <div className="flex flex-wrap gap-2 text-[9.5px] tabular-nums text-fg-secondary">
+            <div className="mb-1.5 text-sm font-semibold text-fg">{data.session.headline}</div>
+            <div className="flex flex-wrap gap-3 font-mono text-[10.5px] tabular-nums text-fg-secondary">
               <span>
                 NSE:{" "}
                 <strong className={data.session.indiaStatus === "OPEN" ? "text-profit" : "text-fg-muted"}>
@@ -141,37 +149,37 @@ export function BestPicksView({
           </div>
 
           {/* Dominant Regime */}
-          <div className="border border-border-subtle bg-surface/95 p-3 font-mono text-[10.5px]">
-            <div className="mb-1.5 text-[9.5px] font-bold uppercase tracking-wider text-fg-muted">
+          <div className="ob-card p-4 text-xs">
+            <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">
               Detected Dominant Regime
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-bold text-warning">{data.dominantRegime.label}</span>
-              <span className="border border-warning/35 bg-warning/10 px-1.5 py-0.5 text-[9px] font-bold text-warning">
+              <span className="rounded-full border border-warning/35 bg-warning/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-warning">
                 {data.dominantRegime.regime.replace(/_/g, " ")}
               </span>
             </div>
-            <div className="mt-1 text-[9.5px] text-fg-secondary">
-              Favored styles: <span className="text-fg">{data.dominantRegime.recommendedStyles.join(" · ")}</span>
+            <div className="mt-1.5 text-xs text-fg-secondary">
+              Favored styles: <span className="font-medium text-fg">{data.dominantRegime.recommendedStyles.join(" · ")}</span>
             </div>
           </div>
 
           {/* Best Strategy Now */}
-          <div className="border border-profit/35 bg-gradient-to-br from-profit/10 via-surface to-surface p-3 font-mono text-[10.5px]">
-            <div className="mb-1 flex items-center justify-between text-[9.5px] font-bold uppercase tracking-wider text-profit">
+          <div className="ob-hero-card-bull p-4 text-xs">
+            <div className="mb-1.5 flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-profit">
               <span className="flex items-center gap-1">
                 <Flame className="h-3.5 w-3.5" />
                 Top Strategy Working Now
               </span>
-              <button type="button" onClick={onOpenVault} className="text-fg-secondary underline hover:text-fg">
-                View All 18 →
+              <button type="button" onClick={onOpenVault} className="font-sans normal-case text-fg-secondary underline hover:text-fg">
+                View All {TOTAL_STRATEGY_COUNT} →
               </button>
             </div>
             {data.bestStrategyNow ? (
               <>
-                <div className="truncate text-xs font-bold text-fg">{data.bestStrategyNow.definition.name}</div>
-                <div className="mt-1 flex flex-wrap gap-3 text-[10px] tabular-nums">
-                  <span className="text-profit font-semibold">
+                <div className="truncate text-sm font-bold text-fg">{data.bestStrategyNow.definition.name}</div>
+                <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[11px] tabular-nums">
+                  <span className="font-semibold text-profit">
                     Exp {data.bestStrategyNow.avgExpectancyR >= 0 ? "+" : ""}
                     {data.bestStrategyNow.avgExpectancyR.toFixed(2)}R
                   </span>
@@ -188,28 +196,64 @@ export function BestPicksView({
       )}
 
       {/* Filter Bar */}
-      <div className="flex items-center justify-between font-mono text-[10.5px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-fg-muted">
-          Showing <strong className="text-fg">{picks.length}</strong> ranked candidates for{" "}
-          <strong className="text-fg uppercase">{effectiveMode}</strong> ({market.toUpperCase()})
+          Showing <strong className="font-mono text-fg">{picks.length}</strong> ranked candidates for{" "}
+          <strong className="uppercase text-fg">{effectiveMode}</strong> ({market.toUpperCase()})
         </span>
-        <label className="flex cursor-pointer items-center gap-1.5 text-fg-secondary">
-          <input
-            type="checkbox"
-            checked={onlyTriggered}
-            onChange={(e) => setOnlyTriggered(e.target.checked)}
+        <div className="flex items-center gap-3">
+          {picks.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const header = "symbol,ticker,mode,strategy,status,score,entry,stop,target,rr,regime";
+                const lines = picks.map((p) =>
+                  [
+                    p.symbol,
+                    p.ticker,
+                    effectiveMode,
+                    `"${p.bestStrategy.strategyName}"`,
+                    p.bestStrategy.status,
+                    p.bestStrategy.score,
+                    p.bestStrategy.entry,
+                    p.bestStrategy.stop,
+                    p.bestStrategy.target,
+                    p.bestStrategy.rr,
+                    p.regime.regime,
+                  ].join(",")
+                );
+                const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `blockdesk-picks-${effectiveMode}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="flex items-center gap-1 rounded-md border border-border-input bg-surface px-2.5 py-1 text-[11px] font-medium text-fg-secondary hover:text-fg"
+            >
+              <Download className="h-3.5 w-3.5" />
+              CSV
+            </button>
+          )}
+          <label className="flex cursor-pointer items-center gap-1.5 text-fg-secondary">
+            <input
+              type="checkbox"
+              checked={onlyTriggered}
+              onChange={(e) => setOnlyTriggered(e.target.checked)}
             className="accent-profit"
           />
-          <span>Only Triggered / Watch</span>
-        </label>
+            <span>Only Triggered / Watch</span>
+          </label>
+        </div>
       </div>
 
       {/* Candidate Cards Grid */}
       {loading ? (
-        <div className="flex h-56 items-center justify-center border border-border-subtle bg-surface font-mono text-xs text-fg-muted">
-          <span className="animate-pulse">
-            Backtesting {effectiveMode.toUpperCase()} strategies across live {market.toUpperCase()} market data…
-          </span>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="ob-skeleton h-48" />
+          <div className="ob-skeleton h-48" />
+          <div className="ob-skeleton h-48" />
         </div>
       ) : picks.length === 0 ? (
         <div className="flex h-44 items-center justify-center border border-border-subtle bg-surface font-mono text-xs text-fg-muted">

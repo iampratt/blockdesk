@@ -50,15 +50,34 @@ export function SettingsDoctorView({
             Live diagnostics verifying market feeds, backend link, clock sanity, zero-cost policy, and hard Gate G safety checks.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={runCheck}
-          disabled={loading}
-          className="flex items-center gap-1.5 rounded-lg border border-border-input bg-elevated px-3.5 py-2 text-xs font-semibold text-fg transition-colors hover:bg-muted disabled:opacity-50"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          Run Doctor Check
-        </button>
+        <div className="flex items-center gap-2">
+          {doctor && (
+            <button
+              type="button"
+              onClick={() => {
+                const blob = new Blob([JSON.stringify(doctor, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `blockdesk-doctor-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="rounded-lg border border-border-input bg-canvas px-3 py-2 text-xs font-medium text-fg-secondary transition-colors hover:text-fg"
+            >
+              Export JSON
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={runCheck}
+            disabled={loading}
+            className="flex items-center gap-1.5 rounded-lg border border-border-input bg-elevated px-3.5 py-2 text-xs font-semibold text-fg transition-colors hover:bg-muted disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Run Doctor Check
+          </button>
+        </div>
       </div>
 
       {/* Live Diagnostics */}

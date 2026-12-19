@@ -277,3 +277,14 @@ def test_journal_delete_and_strategy_search() -> None:
     srch = client.get("/api/strategies/search?q=ema&mode=interday")
     assert srch.status_code == 200
     assert srch.json()["count"] >= 1
+
+
+def test_stress_test_and_positions_summary_endpoints() -> None:
+    st = client.get("/api/risk/stress")
+    assert st.status_code == 200
+    assert st.json()["advice_only"] is True
+    assert "-10.0" in st.json()["shocks"] or -10.0 in st.json()["shocks"]
+
+    pos = client.get("/api/portfolio/positions")
+    assert pos.status_code == 200
+    assert "total_unrealized_pnl" in pos.json() and "positions" in pos.json()

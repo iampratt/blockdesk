@@ -33,6 +33,7 @@ export function WatchlistAlertsPanel({
   const [condition, setCondition] = useState<"above" | "below">("above");
   const [targetPrice, setTargetPrice] = useState("");
   const [note, setNote] = useState("");
+  const [customSym, setCustomSym] = useState("");
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -156,6 +157,29 @@ export function WatchlistAlertsPanel({
           <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-fg-muted">
             <span>Starred Watchlist ({watchlist.length})</span>
           </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const clean = customSym.trim().toUpperCase();
+              if (!clean) return;
+              if (!watchlist.includes(clean)) onToggleWatch(clean);
+              setCustomSym("");
+            }}
+            className="mb-2 flex gap-1.5"
+          >
+            <input
+              value={customSym}
+              onChange={(e) => setCustomSym(e.target.value)}
+              placeholder="Add symbol e.g. US:MSFT"
+              className="h-7 flex-1 rounded-md border border-border-input bg-canvas px-2 text-[10.5px] text-fg outline-none focus:border-buy"
+            />
+            <button
+              type="submit"
+              className="rounded-md border border-warning/40 bg-warning/10 px-2 text-[10px] font-bold text-warning hover:bg-warning/20"
+            >
+              Add
+            </button>
+          </form>
           {watchlist.length === 0 ? (
             <div className="border border-border-subtle bg-canvas p-3 text-center text-[10px] text-fg-muted">
               No symbols starred yet. Click ★ on any card or chart to track it here.
@@ -266,48 +290,86 @@ export function WatchlistAlertsPanel({
 
         {/* Active Alerts List */}
         <section>
-          <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
-            Saved Alerts ({alerts.length})
+          <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+            <span>Saved Alerts ({alerts.length})</span>
+            {onImportState && alerts.some((a) => a.triggered) && (
+              <button
+                type="button"
+                onClick={() => onImportState(watchlist, alerts.filter((a) => !a.triggered))}
+                className="font-sans text-[10px] font-semibold normal-case text-warning hover:underline"
+              >
+                Clear Triggered
+              </button>
+            )}
           </div>
           {alerts.length === 0 ? (
-            <div className="border border-border-subtle bg-canvas p-3 text-center text-[10px] text-fg-muted">
+            <div className="rounded-lg border border-border-subtle bg-canvas p-3 text-center text-[10.5px] text-fg-muted">
               No price alerts yet. Alerts are checked locally on every live feed refresh.
             </div>
           ) : (
-            <div className="space-y-1">
-              {alerts.map((a) => (
-                <div
-                  key={a.id}
-                  className={`flex items-start justify-between gap-2 border p-2 text-[10px] ${
-                    a.triggered
-                      ? "border-warning/50 bg-warning/10"
-                      : "border-border-subtle bg-canvas"
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-fg">{a.symbol}</span>
-                      <span className="text-fg-secondary">
-                        {a.condition === "above" ? "≥" : "≤"} {a.targetPrice}
-                      </span>
-                      {a.triggered && (
-                        <span className="border border-warning/50 px-1 text-[8px] font-bold uppercase text-warning">
-                          HIT
-                        </span>
-                      )}
-                    </div>
-                    {a.note && <div className="mt-0.5 text-[9.5px] text-fg-muted">{a.note}</div>}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteAlert(a.id)}
-                    aria-label={`Delete alert for ${a.symbol}`}
-                    className="text-fg-muted hover:text-loss"
+            <div className="space-y-1.5">
+              {alerts.map((a) => {
+                const liveRow = rowMap.get(a.symbol);
+                const distPct =
+                  liveRow && liveRow.ltp > 0
+                    ? ((a.targetPrice - liveRow.ltp) / liveRow.ltp) * 100
+                    : null;
+                return (
+                  <div
+                    key={a.id}
+                    className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 text-[10.5px] ${
+                      a.triggered
+                        ? "border-warning/50 bg-warning/10"
+                        : "border-border-subtle bg-canvas"
+                    }`}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-bold text-fg">{a.symbol}</span>
+                        <span className="font-mono text-fg-secondary">
+                          {a.condition === "above" ? "≥" : "≤"} {a.targetPrice}
+                        </span>
+                        {distPct !== null && !a.triggered && (
+                          <span className="rounded bg-elevated px-1 py-0.5 font-mono text-[9.5px] text-buy">
+                            {distPct >= 0 ? "+" : ""}
+                            {distPct.toFixed(2)}%
+                          </span>
+                        )}
+                        {a.triggered && (
+                          <span className="rounded border border-warning/50 px-1 text-[8.5px] font-bold uppercase text-warning">
+                            HIT
+                          </span>
+                        )}
+                      </div>
+                      {a.note && <div className="mt-0.5 text-[10px] text-fg-muted">{a.note}</div>}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {a.triggered && onImportState && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onImportState(
+                              watchlist,
+                              alerts.map((x) => (x.id === a.id ? { ...x, triggered: false, triggeredAt: undefined } : x))
+                            )
+                          }
+                          className="rounded border border-border-input bg-elevated px-1.5 py-0.5 text-[9px] font-semibold text-fg-secondary hover:text-profit"
+                        >
+                          Reset
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onDeleteAlert(a.id)}
+                        aria-label={`Delete alert for ${a.symbol}`}
+                        className="text-fg-muted hover:text-loss"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>

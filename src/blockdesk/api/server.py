@@ -41,6 +41,7 @@ from blockdesk.journal.store import JournalEntry, TradeJournal
 from blockdesk.oms.kill_switch import KillSwitchAction, execute_kill_switch
 from blockdesk.risk.engine import RiskConfig, RiskEngine
 from blockdesk.risk.meter import RiskMeterInput, recommend_risk_pct
+from blockdesk.risk.stress import run_stress_test
 from blockdesk.scanner.engine import ScanRule, run_scan
 from blockdesk.signals.indicators import ema, vwap
 from blockdesk.signals.smc import detect_smc
@@ -482,6 +483,44 @@ def place_order(req: ManualOrderReq) -> dict[str, Any]:
     if req.idempotency_key:
         _ORDER_IDEMPOTENCY_CACHE[req.idempotency_key] = payload
     return payload
+
+
+@app.get("/api/risk/stress")
+def risk_stress() -> dict[str, Any]:
+    prices = {sym: _broker.last_price(sym) or p.avg_price for sym, p in _broker.positions().items()}
+    return run_stress_test(
+        positions=_broker.positions(),
+        prices=prices,
+        equity=_broker.equity(),
+        shocks=(-0.10, -0.20),
+    )
+
+
+@app.get("/api/portfolio/positions")
+def portfolio_positions() -> dict[str, Any]:
+    rows: list[dict[str, Any]] = []
+    total_unrealized = 0.0
+    for sym, pos in _broker.positions().items():
+        mark = _broker.last_price(sym) or pos.avg_price
+        unreal = round((mark - pos.avg_price) * pos.quantity, 2)
+        total_unrealized += unreal
+        rows.append(
+            {
+                "symbol": sym,
+                "market": pos.market.value,
+                "quantity": pos.quantity,
+                "avg_price": round_for_price(pos.avg_price),
+                "mark_price": round_for_price(mark),
+                "unrealized_pnl": unreal,
+                "realized_pnl": round(pos.realized_pnl, 2),
+            }
+        )
+    return {
+        "count": len(rows),
+        "total_unrealized_pnl": round(total_unrealized, 2),
+        "equity": round(_broker.equity(), 2),
+        "positions": rows,
+    }
 
 
 @app.get("/api/portfolio")
