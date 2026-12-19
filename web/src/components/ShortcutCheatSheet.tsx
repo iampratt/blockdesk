@@ -17,6 +17,9 @@ const SHORTCUTS: Array<{ keys: string; desc: string; group: string }> = [
   { group: "Drawers", keys: "w", desc: "Toggle Watchlist & Price Alerts" },
   { group: "Chart Replay", keys: "Space", desc: "Play / Pause causal Bar Replay" },
   { group: "Chart Replay", keys: "← / →", desc: "Step backward / forward one bar" },
+  { group: "Chart Replay", keys: "Home / End", desc: "Jump to start / latest bar" },
+  { group: "Chart Replay", keys: "R", desc: "Reset Bar Replay to 55% mark" },
+  { group: "Chart Replay", keys: "F", desc: "Fit full chart content to viewport" },
 ];
 
 export function ShortcutCheatSheet({ onClose }: { onClose: () => void }) {

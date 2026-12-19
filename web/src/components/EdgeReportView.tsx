@@ -236,6 +236,18 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
             <Download className="h-3.5 w-3.5" />
             JSON
           </button>
+          {(btResult || lookahead) && (
+            <button
+              type="button"
+              onClick={() => {
+                setBtResult(null);
+                setLookahead(null);
+              }}
+              className="h-8 rounded-lg border border-border-subtle bg-canvas px-2.5 text-[11px] text-fg-muted hover:text-fg"
+            >
+              Clear
+            </button>
+          )}
         </div>
       </div>
 

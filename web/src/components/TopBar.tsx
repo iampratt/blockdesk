@@ -63,8 +63,9 @@ export function TopBar({
             ref={searchRef}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            aria-label="Search instruments or strategies"
-            placeholder={`Search ${universe?.totalCount ?? 0} symbols or strategies…`}
+            aria-label="Search instruments, sectors, or 122 strategies"
+            title="Search symbols, sectors, or any of the 122 strategies (⌘K)"
+            placeholder={`Search ${universe?.totalCount ?? 0} symbols or 122 strategies…`}
             className="h-8 w-full rounded-lg border border-border-input bg-canvas/90 pl-8 pr-3 text-xs text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-buy sm:pr-11"
           />
           <kbd className="pointer-events-none absolute right-2 hidden rounded-md border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-fg-muted sm:inline">
@@ -85,6 +86,7 @@ export function TopBar({
             <button
               key={m}
               type="button"
+              aria-pressed={market === m}
               onClick={() => onMarketChange(m)}
               className={`h-7 rounded-md px-2.5 text-[11px] font-medium transition-all ${
                 market === m

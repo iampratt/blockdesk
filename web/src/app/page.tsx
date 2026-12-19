@@ -551,6 +551,8 @@ export default function BlockdeskApp() {
               <button
                 key={t.key}
                 type="button"
+                aria-pressed={mode === t.key}
+                title={`Filter terminal & strategies to ${t.label}`}
                 onClick={() => {
                   setMode(t.key);
                   setSector("all");
@@ -923,13 +925,22 @@ export default function BlockdeskApp() {
         </main>
 
         {/* Bottom Honest Disclaimer Strip — zero mobile overflow */}
-        <footer className="flex min-h-6 shrink-0 items-center justify-between gap-3 border-t border-border-subtle bg-surface px-3 py-1 font-mono text-[9.5px] text-fg-muted">
+        <footer className="flex min-h-7 shrink-0 items-center justify-between gap-3 border-t border-border-subtle bg-surface px-3 py-1 text-[10.5px] text-fg-muted sm:px-4">
           <span className="truncate">
-            Trading has risk of loss. Research & decision support only — no financial advice.
+            Trading has risk of loss. Research &amp; decision support only — no financial advice.
           </span>
-          <span className="shrink-0 whitespace-nowrap tabular-nums">
-            blockdesk · {universe?.liveCount ?? 0}/{universe?.totalCount ?? 0} LIVE
-          </span>
+          <div className="flex shrink-0 items-center gap-3 whitespace-nowrap font-mono tabular-nums">
+            <button type="button" onClick={() => setTicketOpen(true)} className="hidden hover:text-buy sm:inline">
+              Ticket (t)
+            </button>
+            <button type="button" onClick={() => setShortcutsOpen(true)} className="hidden hover:text-profit sm:inline">
+              Shortcuts (?)
+            </button>
+            <span>
+              {alerts.filter((a) => a.triggered).length > 0 ? `${alerts.filter((a) => a.triggered).length} HIT · ` : ""}
+              {universe?.liveCount ?? 0}/{universe?.totalCount ?? 0} LIVE
+            </span>
+          </div>
         </footer>
       </div>
 

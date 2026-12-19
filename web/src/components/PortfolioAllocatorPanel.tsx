@@ -92,14 +92,42 @@ export function PortfolioAllocatorPanel({
     URL.revokeObjectURL(url);
   };
 
+  const avgCorr =
+    data && data.matrix.length > 1
+      ? (() => {
+          let sum = 0;
+          let count = 0;
+          for (let i = 0; i < data.matrix.length; i++) {
+            for (let j = i + 1; j < data.matrix[i].length; j++) {
+              sum += data.matrix[i][j];
+              count += 1;
+            }
+          }
+          return count > 0 ? sum / count : 0;
+        })()
+      : null;
+
   return (
     <div className="ob-card p-5 text-xs">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Layers className="h-4 w-4 text-buy" />
           <h3 className="text-sm font-semibold text-fg">
             Portfolio Risk-Parity Allocator &amp; Correlation Matrix
           </h3>
+          {avgCorr !== null && (
+            <span
+              className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                avgCorr < 0.35
+                  ? "border-profit/40 bg-profit/10 text-profit"
+                  : avgCorr < 0.6
+                  ? "border-warning/40 bg-warning/10 text-warning"
+                  : "border-loss/40 bg-loss/10 text-loss"
+              }`}
+            >
+              Avg Corr {avgCorr.toFixed(2)} ({avgCorr < 0.35 ? "LOW" : avgCorr < 0.6 ? "MOD" : "HIGH"})
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {data && data.allocations.length > 0 && (

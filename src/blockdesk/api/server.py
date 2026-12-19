@@ -75,6 +75,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def _security_headers(request: Any, call_next: Any) -> Any:
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
 _broker = PaperBroker(initial_cash=1_000_000.0, default_market=Market.INDIA)
 _broker.connect()
 _risk = RiskEngine(RiskConfig(), db_path=STATE_DB)
@@ -536,6 +545,19 @@ def portfolio_positions() -> dict[str, Any]:
         "total_unrealized_pnl": round(total_unrealized, 2),
         "equity": round(_broker.equity(), 2),
         "positions": rows,
+    }
+
+
+@app.get("/api/portfolio/summary")
+def portfolio_summary() -> dict[str, Any]:
+    state = _risk._load_state()
+    prices = {sym: _broker.last_price(sym) or p.avg_price for sym, p in _broker.positions().items()}
+    return {
+        "balances": _broker.balances(),
+        "open_positions_count": len(_broker.positions()),
+        "breaker_tripped": bool(state[3]) if state else False,
+        "audit_chain_valid": _risk.audit.verify_chain(),
+        "stress": run_stress_test(_broker.positions(), prices, _broker.equity()),
     }
 
 

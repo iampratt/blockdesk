@@ -81,4 +81,17 @@ test.describe("blockdesk regression suite (Loops 1-5 + hardening)", () => {
     );
     expect(overflow).toBe(false);
   });
+
+  test("renders Risk Meter full preset names, Stress Test panel, and Vault filters", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Risk Meter & Sizing" }).click();
+    await expect(page.getByRole("button", { name: "Conservative" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Balanced" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Aggressive" })).toBeVisible();
+    await expect(page.getByText("Portfolio Stress Test")).toBeVisible();
+
+    await page.getByRole("button", { name: /Strategy Vault \(\d+\)/ }).click();
+    await expect(page.getByRole("button", { name: "Repaint-Safe" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "CSV" })).toBeVisible();
+  });
 });

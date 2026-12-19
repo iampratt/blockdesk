@@ -295,6 +295,25 @@ export function StrategyVaultView({
       </div>
 
       {/* Complete Strategy Vault Cards (All 122) */}
+      {filteredVault.length === 0 ? (
+        <div className="ob-card flex flex-col items-center justify-center gap-2 p-8 text-center text-xs text-fg-muted">
+          <div className="text-sm font-semibold text-fg">No strategies match your active filters.</div>
+          <button
+            type="button"
+            onClick={() => {
+              onChangeMode("all");
+              setStyleFilter("all");
+              setPopularityFilter("all");
+              setOnlyExecutable(false);
+              setOnlyRepaintSafe(false);
+              setOnlyStarred(false);
+            }}
+            className="rounded-lg border border-buy/45 bg-buy/12 px-3 py-1.5 font-semibold text-buy hover:bg-buy/20"
+          >
+            Reset All Filters
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {filteredVault.map((s) => {
           const live = liveById.get(s.id);
@@ -374,6 +393,7 @@ export function StrategyVaultView({
           );
         })}
       </div>
+      )}
 
       {selectedStrategy && (
         <StrategyPlaybookModal

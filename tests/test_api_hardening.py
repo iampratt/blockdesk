@@ -316,3 +316,13 @@ def test_cli_strategies_lookahead_and_audit() -> None:
     r3 = runner.invoke(cli_app, ["risk", "audit-verify", "--json"])
     assert r3.exit_code == 0
     assert '"audit_chain_valid": true' in r3.stdout
+
+
+def test_security_headers_and_portfolio_summary() -> None:
+    res = client.get("/api/portfolio/summary")
+    assert res.status_code == 200
+    assert res.headers.get("X-Content-Type-Options") == "nosniff"
+    assert res.headers.get("X-Frame-Options") == "DENY"
+    assert res.headers.get("Referrer-Policy") == "no-referrer"
+    body = res.json()
+    assert "balances" in body and "stress" in body and "audit_chain_valid" in body

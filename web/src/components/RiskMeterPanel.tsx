@@ -67,9 +67,25 @@ export function RiskMeterPanel({ onApplyRiskPct }: Props) {
           <ShieldCheck className="h-4 w-4 text-profit" />
           <h3 className="text-sm font-semibold text-fg">Bayesian-Kelly Risk Meter</h3>
         </div>
-        <span className="rounded-full border border-border-input bg-elevated px-2.5 py-0.5 text-[10.5px] font-medium text-fg-secondary">
-          Advice Only
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setPreset("balanced");
+              setWins(42);
+              setLosses(24);
+              setPayoff(1.7);
+              setDrawdownPct(0);
+              setVolPct(0.5);
+            }}
+            className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-[10.5px] font-medium text-fg-muted hover:text-fg"
+          >
+            Reset
+          </button>
+          <span className="rounded-full border border-border-input bg-elevated px-2.5 py-0.5 text-[10.5px] font-medium text-fg-secondary">
+            Advice Only
+          </span>
+        </div>
       </div>
 
       {/* Full-label Preset selector */}
@@ -100,6 +116,7 @@ export function RiskMeterPanel({ onApplyRiskPct }: Props) {
             </div>
             <input
               type="range"
+              aria-label="Current drawdown percentage"
               min={0}
               max={15}
               step={0.5}
@@ -116,6 +133,7 @@ export function RiskMeterPanel({ onApplyRiskPct }: Props) {
             </div>
             <input
               type="range"
+              aria-label="Volatility percentile"
               min={0.1}
               max={0.99}
               step={0.05}

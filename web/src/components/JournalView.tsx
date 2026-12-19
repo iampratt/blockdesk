@@ -186,6 +186,31 @@ export function JournalView({ apiBase, activeSymbol }: { apiBase: string; active
     });
   }, [entries, filterText, sideFilter]);
 
+  const equitySeries = useMemo(() => {
+    const chrono = [...entries].reverse();
+    let acc = 0;
+    return chrono.map((t) => {
+      acc += t.pnl;
+      return acc;
+    });
+  }, [entries]);
+
+  const manualAttribution = useMemo(() => {
+    const map = new Map<string, { trades: number; wins: number; sumR: number; pnl: number }>();
+    for (const t of entries) {
+      const prev = map.get(t.setupTag) ?? { trades: 0, wins: 0, sumR: 0, pnl: 0 };
+      map.set(t.setupTag, {
+        trades: prev.trades + 1,
+        wins: prev.wins + (t.pnl > 0 ? 1 : 0),
+        sumR: prev.sumR + t.rMultiple,
+        pnl: prev.pnl + t.pnl,
+      });
+    }
+    return Array.from(map.entries())
+      .map(([setup, v]) => ({ setup, trades: v.trades, winRate: (v.wins / v.trades) * 100, avgR: v.sumR / v.trades, pnl: v.pnl }))
+      .sort((a, b) => b.pnl - a.pnl);
+  }, [entries]);
+
   return (
     <div className="ob-stage-bg flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4 text-xs sm:p-5">
       <div className="ob-card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
@@ -449,6 +474,62 @@ export function JournalView({ apiBase, activeSymbol }: { apiBase: string; active
       </div>
 
       {/* Backend Automated Attribution (from Python SQLite OMS when running) */}
+      {equitySeries.length >= 2 && (
+        <div className="ob-card p-4">
+          <div className="mb-2 flex items-center justify-between text-xs font-semibold text-fg">
+            <span>Cumulative Equity Curve (Manual Log)</span>
+            <span className={`font-mono ${stats.totalPnl >= 0 ? "text-profit" : "text-loss"}`}>
+              {stats.totalPnl >= 0 ? "+" : ""}
+              {stats.totalPnl.toFixed(2)}
+            </span>
+          </div>
+          {(() => {
+            const min = Math.min(0, ...equitySeries);
+            const max = Math.max(0, ...equitySeries);
+            const span = Math.max(1e-6, max - min);
+            const pts = equitySeries
+              .map((v, i) => `${((i / Math.max(1, equitySeries.length - 1)) * 100).toFixed(1)},${(36 - ((v - min) / span) * 32).toFixed(1)}`)
+              .join(" ");
+            return (
+              <svg viewBox="0 0 100 40" className="h-20 w-full" preserveAspectRatio="none">
+                <line x1={0} y1={36 - ((0 - min) / span) * 32} x2={100} y2={36 - ((0 - min) / span) * 32} stroke="rgba(148,163,184,0.25)" strokeDasharray="2 2" strokeWidth="0.4" />
+                <polyline points={pts} fill="none" stroke={stats.totalPnl >= 0 ? "var(--profit)" : "var(--loss)"} strokeWidth="1.2" />
+              </svg>
+            );
+          })()}
+        </div>
+      )}
+
+      {manualAttribution.length > 0 && (
+        <div className="ob-card overflow-x-auto p-4">
+          <div className="mb-2 text-xs font-semibold text-fg">Per-Setup Attribution (Manual Log)</div>
+          <table className="w-full text-left font-mono text-[11px] tabular-nums">
+            <thead className="border-b border-border-subtle text-fg-muted">
+              <tr>
+                <th className="py-1.5">Setup</th>
+                <th className="py-1.5">Trades</th>
+                <th className="py-1.5">Win Rate</th>
+                <th className="py-1.5">Avg R</th>
+                <th className="py-1.5 text-right">Net PnL</th>
+              </tr>
+            </thead>
+            <tbody>
+              {manualAttribution.map((row) => (
+                <tr key={row.setup} className="border-b border-border-subtle/50">
+                  <td className="py-1.5 font-sans text-fg">{row.setup}</td>
+                  <td className="py-1.5 text-fg-secondary">{row.trades}</td>
+                  <td className="py-1.5 text-fg-secondary">{row.winRate.toFixed(1)}%</td>
+                  <td className={`py-1.5 ${row.avgR >= 0 ? "text-profit" : "text-loss"}`}>{row.avgR.toFixed(2)}R</td>
+                  <td className={`py-1.5 text-right font-semibold ${row.pnl >= 0 ? "text-profit" : "text-loss"}`}>
+                    {row.pnl >= 0 ? "+" : ""}{row.pnl.toFixed(2)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {(backendData?.attribution ?? []).length > 0 && (
         <div className="ob-card overflow-x-auto p-4">
           <div className="mb-2 text-xs font-semibold text-fg">
