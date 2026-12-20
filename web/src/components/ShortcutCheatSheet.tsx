@@ -31,11 +31,11 @@ export function ShortcutCheatSheet({ onClose }: { onClose: () => void }) {
     <div
       role="dialog"
       aria-label="Keyboard Shortcuts"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/68 p-4 backdrop-blur-sm"
+      className="ob-scrim fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="animate-inspector-in w-full max-w-md overflow-hidden rounded-2xl border border-border-input bg-surface shadow-2xl"
+        className="animate-inspector-in w-full max-w-md overflow-hidden rounded-xl border border-border-input bg-surface"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border-subtle bg-canvas/85 px-5 py-3.5">
@@ -56,7 +56,7 @@ export function ShortcutCheatSheet({ onClose }: { onClose: () => void }) {
         <div className="max-h-[70vh] space-y-4 overflow-y-auto p-5 text-xs">
           {groups.map((group) => (
             <div key={group}>
-              <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">
+              <div className="mb-2 text-[11px] font-medium text-fg-muted">
                 {group}
               </div>
               <div className="space-y-1.5">

@@ -218,9 +218,9 @@ export function MutualFundsView() {
                   key={m}
                   type="button"
                   onClick={() => setCalcMode(m)}
-                  className={`rounded-md px-3 py-1 text-[11px] font-semibold uppercase ${calcMode === m ? "bg-elevated text-profit" : "text-fg-muted hover:text-fg"}`}
+                  className={`rounded-md px-3 py-1 text-[11px] font-medium ${calcMode === m ? "bg-elevated text-profit" : "text-fg-muted hover:text-fg"}`}
                 >
-                  {m}
+                  {m === "sip" ? "SIP" : "Lumpsum"}
                 </button>
               ))}
             </div>
@@ -266,12 +266,12 @@ export function MutualFundsView() {
         {/* Wealth Donut Readout */}
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border-subtle bg-canvas/80 p-4 sm:flex-row">
           <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
-            <svg viewBox="0 0 88 88" className="h-28 w-28 -rotate-90">
+            <svg viewBox="0 0 88 88" className="h-28 w-28 -rotate-90" aria-label="Invested versus estimated gain breakdown">
               <circle cx="44" cy="44" r="34" fill="none" stroke="var(--profit)" strokeWidth="10" />
               <circle cx="44" cy="44" r="34" fill="none" stroke="var(--buy)" strokeWidth="10" strokeDasharray={donutC} strokeDashoffset={donutC * (1 - investPct / 100)} />
             </svg>
             <div className="absolute text-center">
-              <div className="text-[9px] uppercase text-fg-muted">Total</div>
+              <div className="text-[10px] text-fg-muted">Total</div>
               <div className="font-mono text-xs font-bold text-fg">{formatInr(wealth.corpus)}</div>
             </div>
           </div>
@@ -382,13 +382,13 @@ export function MutualFundsView() {
       )}
 
       <p className="text-center text-[10.5px] text-fg-muted">
-        Mutual fund investments are subject to market risks. Snapshot data is indicative for research only — verify live NAV, exit load, and scheme documents via AMFI / your broker before investing.
+        Mutual fund investments are subject to market risks. Snapshot data is indicative for research only; verify live NAV, exit load, and scheme documents via AMFI or your broker before investing.
       </p>
 
       {/* Fund Detail Modal */}
       {detail && (
-        <div role="dialog" aria-label={detail.name} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setDetail(null)}>
-          <div className="animate-inspector-in w-full max-w-lg overflow-hidden rounded-2xl border border-border-input bg-surface shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-label={detail.name} className="ob-scrim fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setDetail(null)}>
+          <div className="animate-inspector-in w-full max-w-lg overflow-hidden rounded-xl border border-border-input bg-surface" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between border-b border-border-subtle bg-canvas/85 px-5 py-4">
               <div>
                 <div className="text-[11px] font-semibold text-buy">{detail.amc} · {detail.category} · {detail.plan}</div>
@@ -407,7 +407,7 @@ export function MutualFundsView() {
                 <div><span className="text-fg-muted">Benchmark:</span> <strong className="text-fg">{detail.benchmark}</strong></div>
               </div>
               <div>
-                <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">Top Holdings</div>
+                <div className="mb-1.5 text-[11px] font-medium text-fg-muted">Top holdings</div>
                 <div className="flex flex-wrap gap-1.5">
                   {detail.topHoldings.map((h) => (
                     <span key={h} className="rounded-full border border-border-subtle bg-canvas px-2.5 py-1 text-[11px] text-fg">{h}</span>
@@ -421,7 +421,7 @@ export function MutualFundsView() {
                   setRatePct(Math.min(24, Math.max(6, Math.round(detail.cagr5y * 2) / 2)));
                   setDetail(null);
                 }}
-                className="w-full rounded-lg border border-profit/50 bg-profit/15 py-2 text-xs font-semibold text-profit hover:bg-profit/25"
+                className="w-full whitespace-nowrap rounded-md border border-profit/50 bg-profit/15 py-2 text-xs font-semibold text-profit transition-colors hover:bg-profit/25"
               >
                 Simulate SIP Using {detail.cagr5y}% Historical 5Y CAGR
               </button>

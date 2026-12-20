@@ -88,11 +88,11 @@ export function StrategyPlaybookModal({
     <div
       role="dialog"
       aria-label={`${strategy.name} Playbook`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/72 p-3 backdrop-blur-sm sm:p-6"
+      className="ob-scrim fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
       onClick={onClose}
     >
       <div
-        className="animate-inspector-in flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border-input bg-surface shadow-2xl"
+        className="animate-inspector-in flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-border-input bg-surface"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -160,8 +160,8 @@ export function StrategyPlaybookModal({
             </div>
             {scored && (
               <div className="rounded-xl border border-profit/40 bg-profit/10 px-3 py-1.5 text-right">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-profit/85">
-                  {symbol ? `${symbol} Fit` : "Chart Fit"}
+                <div className="text-[11px] font-medium text-profit/90">
+                  {symbol ? `${symbol} fit` : "Chart fit"}
                 </div>
                 <div className="font-mono text-sm font-bold tabular-nums text-profit">
                   {scored.fitScore}% · {scored.status}
@@ -229,7 +229,7 @@ export function StrategyPlaybookModal({
                       <div className={`h-full rounded-full ${barColor}`} style={{ width: `${score}%` }} />
                     </div>
                     {isPrimary && (
-                      <div className="mt-1.5 text-[9.5px] font-bold uppercase tracking-wide text-profit">Primary</div>
+                      <div className="mt-1.5 text-[10.5px] font-medium text-profit">Primary</div>
                     )}
                   </div>
                 );
@@ -271,7 +271,7 @@ export function StrategyPlaybookModal({
                 { label: "Skip / Avoid When", text: strategy.whatToDo.onAvoid, tone: "border-destructive/35 bg-destructive/6 text-destructive" },
               ].map((item) => (
                 <div key={item.label} className={`flex flex-col gap-1.5 rounded-xl border p-3.5 ${item.tone}`}>
-                  <span className="text-[10.5px] font-bold uppercase tracking-wide">{item.label}</span>
+                  <span className="text-[11px] font-semibold">{item.label}</span>
                   <p className="text-xs leading-relaxed text-fg">{item.text}</p>
                 </div>
               ))}

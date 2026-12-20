@@ -1,40 +1,44 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
+import { Atkinson_Hyperlegible_Mono, Host_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const ibmPlex = IBM_Plex_Sans({
+const hostGrotesk = Host_Grotesk({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-ibm-plex",
+  variable: "--font-host-grotesk",
+  display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const atkinsonMono = Atkinson_Hyperlegible_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
-  variable: "--font-jetbrains-mono",
+  variable: "--font-atkinson-mono",
+  display: "swap",
+  adjustFontFallback: false,
 });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#06080d",
+  themeColor: "#0e1014",
 };
 
 export const metadata: Metadata = {
-  title: "blockdesk — Multi-Market Order-Flow & SMC Terminal",
-  description: "Precision chart-first trading workstation with causal SMC, 122 strategy playbooks, and hard risk governance.",
+  title: "blockdesk | Multi-Market Order-Flow & SMC Workstation",
+  description:
+    "High-speed chart-first trading workstation with causal SMC order blocks, 122 strategy playbooks, options Greeks, mutual funds, and risk governance.",
   robots: { index: false, follow: false },
   openGraph: {
-    title: "blockdesk — Order-Flow & SMC Terminal",
-    description: "Multi-market analytics workstation for NSE, US equities/ETFs/options, and Crypto.",
+    title: "blockdesk | Order-Flow & SMC Workstation",
+    description: "Multi-market analytics workstation for NSE, US equities, ETFs, options, and Crypto.",
     type: "website",
   },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${ibmPlex.variable} ${jetbrainsMono.variable} dark`}>
-      <body className="font-sans antialiased bg-canvas text-fg selection:bg-buy/25">
+    <html lang="en" className={`${hostGrotesk.variable} ${atkinsonMono.variable} dark`}>
+      <body className="font-sans antialiased bg-canvas text-fg">
         {children}
       </body>
     </html>

@@ -87,14 +87,14 @@ export function WatchlistAlertsPanel({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[2px]"
+      className="ob-scrim fixed inset-0 z-50 flex justify-end"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-label="Watchlist and Price Alerts"
         onClick={(e) => e.stopPropagation()}
-        className="animate-inspector-in flex h-full w-full max-w-[400px] flex-col border-l border-border-input bg-surface shadow-2xl"
+        className="animate-inspector-in flex h-full w-full max-w-[400px] flex-col border-l border-border-input bg-surface"
       >
         <div className="flex items-center justify-between border-b border-border-subtle bg-canvas/85 px-4 py-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-fg">
@@ -154,8 +154,8 @@ export function WatchlistAlertsPanel({
       <div className="flex-1 space-y-4 overflow-y-auto p-3 text-xs">
         {/* Saved Watchlist */}
         <section>
-          <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-fg-muted">
-            <span>Starred Watchlist ({watchlist.length})</span>
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-fg-muted">
+            <span>Starred watchlist ({watchlist.length})</span>
           </div>
           <form
             onSubmit={(e) => {
@@ -232,9 +232,9 @@ export function WatchlistAlertsPanel({
 
         {/* Create Alert Form */}
         <section className="border-t border-border-subtle pt-3">
-          <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-fg-muted">
             <BellRing className="h-3.5 w-3.5 text-buy" />
-            <span>Create Price Alert</span>
+            <span>Create price alert</span>
           </div>
           <form onSubmit={handleAdd} className="space-y-2 border border-border-subtle bg-canvas p-2.5">
             <div className="grid grid-cols-2 gap-1.5">
@@ -280,18 +280,18 @@ export function WatchlistAlertsPanel({
             </div>
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-1 border border-profit/50 bg-profit/15 py-1 text-[10px] font-bold uppercase text-profit hover:bg-profit/25"
+              className="flex w-full items-center justify-center gap-1 rounded-md border border-profit/50 bg-profit/15 py-1.5 text-[11px] font-semibold text-profit transition-colors hover:bg-profit/25"
             >
               <Plus className="h-3.5 w-3.5" />
-              Save Alert
+              Save alert
             </button>
           </form>
         </section>
 
         {/* Active Alerts List */}
         <section>
-          <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-fg-muted">
-            <span>Saved Alerts ({alerts.length})</span>
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-fg-muted">
+            <span>Saved alerts ({alerts.length})</span>
             {onImportState && alerts.some((a) => a.triggered) && (
               <button
                 type="button"
@@ -336,8 +336,8 @@ export function WatchlistAlertsPanel({
                           </span>
                         )}
                         {a.triggered && (
-                          <span className="rounded border border-warning/50 px-1 text-[8.5px] font-bold uppercase text-warning">
-                            HIT
+                          <span className="rounded-[4px] border border-accent/50 bg-accent/12 px-1.5 py-[1px] text-[10px] font-medium text-accent">
+                            Hit
                           </span>
                         )}
                       </div>

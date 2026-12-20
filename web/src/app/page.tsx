@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   Activity,
   BarChart3,
@@ -19,6 +20,7 @@ import {
   Sparkles,
   Star,
   Sun,
+  X,
 } from "lucide-react";
 import { BestPicksView } from "@/components/BestPicksView";
 import { ChartBestStrategyStrip, ChartStrategyRail } from "@/components/ChartStrategyAdvisor";
@@ -56,6 +58,7 @@ import type { ChartPayload, NewsItem } from "@/lib/types";
 import type { SortMode, TradingMode, UniversePayload } from "@/lib/universe";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "";
+const EXPO_OUT = [0.22, 1, 0.36, 1] as const;
 
 type ViewKey = "TERM" | "PICKS" | "STRAT" | "CH" | "OPT" | "MF" | "HUB" | "EDGE" | "RSK" | "JRN" | "SET";
 type TimeframeKey = "5m" | "15m" | "1h" | "1d";
@@ -64,21 +67,23 @@ const NAV_ITEMS: Array<{
   key: ViewKey;
   label: string;
   shortLabel: string;
-  group: "Desk" | "Broker Hub" | "Risk & Log";
+  group: "Desk" | "Broker hub" | "Risk & log";
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { key: "TERM", label: "Order Block Terminal", shortLabel: "Terminal", group: "Desk", icon: LayoutGrid },
   { key: "PICKS", label: "Best Setups Right Now", shortLabel: "Best Setups", group: "Desk", icon: Sparkles },
   { key: "CH", label: "Full Chart & News", shortLabel: "Chart", group: "Desk", icon: CandlestickChart },
-  { key: "STRAT", label: `Strategy Vault (${TOTAL_STRATEGY_COUNT})`, shortLabel: `Vault · ${TOTAL_STRATEGY_COUNT}`, group: "Desk", icon: BookMarked },
-  { key: "OPT", label: "Options Chain & Greeks", shortLabel: "Options Chain", group: "Broker Hub", icon: Layers },
-  { key: "MF", label: "Mutual Funds & SIP", shortLabel: "Mutual Funds", group: "Broker Hub", icon: PiggyBank },
-  { key: "HUB", label: "IPOs, Bonds & MCX/FX", shortLabel: "IPOs & Bonds", group: "Broker Hub", icon: Landmark },
-  { key: "EDGE", label: "Edge Report & Lab", shortLabel: "Edge Lab", group: "Risk & Log", icon: BarChart3 },
-  { key: "RSK", label: "Risk Meter & Sizing", shortLabel: "Risk & Size", group: "Risk & Log", icon: ShieldCheck },
-  { key: "JRN", label: "Journal", shortLabel: "Journal", group: "Risk & Log", icon: BookOpen },
-  { key: "SET", label: "Settings", shortLabel: "Settings", group: "Risk & Log", icon: Settings },
+  { key: "STRAT", label: `Strategy Vault (${TOTAL_STRATEGY_COUNT})`, shortLabel: `Vault (${TOTAL_STRATEGY_COUNT})`, group: "Desk", icon: BookMarked },
+  { key: "OPT", label: "Options Chain & Greeks", shortLabel: "Options Chain", group: "Broker hub", icon: Layers },
+  { key: "MF", label: "Mutual Funds & SIP", shortLabel: "Mutual Funds", group: "Broker hub", icon: PiggyBank },
+  { key: "HUB", label: "IPOs, Bonds & MCX/FX", shortLabel: "IPOs & Bonds", group: "Broker hub", icon: Landmark },
+  { key: "EDGE", label: "Edge Report & Lab", shortLabel: "Edge Lab", group: "Risk & log", icon: BarChart3 },
+  { key: "RSK", label: "Risk Meter & Sizing", shortLabel: "Risk & Size", group: "Risk & log", icon: ShieldCheck },
+  { key: "JRN", label: "Journal", shortLabel: "Journal", group: "Risk & log", icon: BookOpen },
+  { key: "SET", label: "Settings", shortLabel: "Settings", group: "Risk & log", icon: Settings },
 ];
+
+const NAV_GROUPS: Array<"Desk" | "Broker hub" | "Risk & log"> = ["Desk", "Broker hub", "Risk & log"];
 
 const MODE_TABS: Array<{ key: TradingMode; label: string }> = [
   { key: "all", label: "All Modes" },
@@ -121,6 +126,7 @@ export default function BlockdeskApp() {
   const [watchlist, setWatchlist] = useState<string[]>(DEFAULT_WATCHLIST);
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const [watchDrawerOpen, setWatchDrawerOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [chartRailTab, setChartRailTab] = useState<"strategies" | "news">("strategies");
@@ -143,7 +149,6 @@ export default function BlockdeskApp() {
     if (typeof p.showSmc === "boolean") setShowSmc(p.showSmc);
     if (p.chartRailTab === "strategies" || p.chartRailTab === "news") setChartRailTab(p.chartRailTab);
     setHydrated(true);
-    // Optional SQLite sync pull when FastAPI backend is reachable
     fetch(`${API}/api/state/sync`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { watchlist?: string[] | null; alerts?: PriceAlert[] | null; prefs?: { theme?: "dark" | "light"; market?: "all" | "india" | "us" | "crypto"; mode?: TradingMode } | null } | null) => {
@@ -165,7 +170,6 @@ export default function BlockdeskApp() {
     if (!hydrated) return;
     const prefsPayload = { theme, market, mode, activeSymbol, timeframe, showEma, showVwap, showSmc, chartRailTab };
     savePrefs(prefsPayload);
-    // Best-effort SQLite sync push
     fetch(`${API}/api/state/sync`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -213,12 +217,11 @@ export default function BlockdeskApp() {
       const hit = a.condition === "above" ? row.ltp >= a.targetPrice : row.ltp <= a.targetPrice;
       if (hit) {
         changed = true;
-        const msg = `ALERT HIT: ${a.symbol} ${a.condition === "above" ? "≥" : "≤"} ${a.targetPrice} (LTP ${row.ltp})`;
+        const msg = `Alert hit: ${a.symbol} ${a.condition === "above" ? "≥" : "≤"} ${a.targetPrice} (LTP ${row.ltp})`;
         firedMessages.push(msg);
         if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
           new Notification("blockdesk Price Alert", { body: msg });
         }
-        // Best-effort server-side webhook notification dispatch
         fetch(`${API}/api/alerts/notify`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -231,7 +234,7 @@ export default function BlockdeskApp() {
     if (changed) {
       setAlerts(next);
       saveAlerts(next);
-      setNotice(firedMessages.join(" · "));
+      setNotice(firedMessages.join(" | "));
     }
   }, [universe, alerts]);
 
@@ -277,6 +280,7 @@ export default function BlockdeskApp() {
       if (e.key === "Escape") {
         setKillConfirm(false);
         setWatchDrawerOpen(false);
+        setMobileMenuOpen(false);
         setTicketOpen(false);
         setShortcutsOpen(false);
         setChartModalItem(null);
@@ -311,7 +315,6 @@ export default function BlockdeskApp() {
     };
   }, []);
 
-  // Auto-disarm kill confirmation after 5s so accidental clicks never linger
   useEffect(() => {
     if (!killConfirm) return;
     const t = setTimeout(() => setKillConfirm(false), 5000);
@@ -344,7 +347,6 @@ export default function BlockdeskApp() {
     loadUniverse(false);
   }, [loadUniverse]);
 
-  // Auto-refresh live feed every 60s when on terminal
   useEffect(() => {
     const id = setInterval(() => {
       if (view === "TERM") loadUniverse(false);
@@ -386,7 +388,7 @@ export default function BlockdeskApp() {
       body: JSON.stringify({ action: "freeze", reason: "web_kill_button" }),
     });
     if (res.ok) {
-      setNotice("EMERGENCY FREEZE ACTIVATED · Breaker tripped");
+      setNotice("Emergency freeze activated. Circuit breaker tripped.");
       setKillConfirm(false);
     }
   };
@@ -395,633 +397,839 @@ export default function BlockdeskApp() {
   const maxRiskAmt = (capital * riskPct) / 100;
   const stopDist = lastCandle ? (lastCandle.close * stopPct) / 100 : 0;
   const suggestedQty = stopDist > 0 ? Math.floor(maxRiskAmt / stopDist) : 0;
+  const triggeredAlertsCount = alerts.filter((a) => a.triggered).length;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-canvas text-fg">
-      {/* Polished Left Navigation Rail — labeled on xl+, sleek icon rail on mobile/tablet */}
-      <nav aria-label="Primary navigation" className="flex w-13 shrink-0 flex-col justify-between border-r border-border-subtle bg-surface px-1.5 py-3 sm:w-14 xl:w-[196px] xl:px-2.5">
-        <div className="flex flex-col gap-1">
-          <button
-            type="button"
-            onClick={() => setView("TERM")}
-            title="blockdesk Home"
-            aria-label="blockdesk Home"
-            className="mb-3 flex h-9 items-center justify-center gap-2.5 rounded-lg border border-profit/35 bg-profit/10 px-2 text-profit transition-colors hover:bg-profit/15 xl:justify-start"
-          >
-            <Activity className="h-4 w-4 shrink-0" />
-            <div className="hidden min-w-0 text-left xl:block">
-              <div className="font-mono text-xs font-bold tracking-tight text-fg">blockdesk</div>
-              <div className="text-[10px] font-medium text-profit/90">Paper Mode</div>
-            </div>
-          </button>
-
-          {(["Desk", "Broker Hub", "Risk & Log"] as const).map((groupName) => (
-            <div key={groupName} className="flex flex-col gap-0.5 pt-1 first:pt-0">
-              <div className="hidden px-2.5 pb-1 pt-1.5 text-[9.5px] font-semibold uppercase tracking-wider text-fg-muted/80 xl:block">
-                {groupName}
+    <MotionConfig reducedMotion="user">
+      <div className="flex h-dvh w-full overflow-hidden bg-canvas text-fg">
+        {/* Desktop & Tablet Navigation Rail (Console hairline step, layoutId sliding indicator) */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden w-14 shrink-0 flex-col justify-between border-r border-border-subtle bg-surface px-1.5 py-3 md:flex xl:w-[204px] xl:px-2.5"
+        >
+          <div className="flex flex-col gap-1 overflow-y-auto no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setView("TERM")}
+              title="blockdesk Home"
+              aria-label="blockdesk Home"
+              className="mb-3 flex h-9 items-center justify-center gap-2.5 rounded-md border border-border-input bg-sink px-2 transition-colors hover:border-accent/60 xl:justify-start"
+            >
+              <Activity className="h-4 w-4 shrink-0 text-accent" />
+              <div className="hidden min-w-0 text-left xl:block">
+                <div className="text-[13px] font-semibold leading-tight tracking-tight text-fg">blockdesk</div>
+                <div className="text-[10.5px] leading-tight text-fg-muted">Paper mode</div>
               </div>
-              {NAV_ITEMS.filter((n) => n.group === groupName).map(({ key, label, shortLabel, icon: Icon }) => {
-                const active = view === key;
+            </button>
+
+            {NAV_GROUPS.map((groupName) => (
+              <div key={groupName} className="flex flex-col gap-0.5 pt-2 first:pt-0">
+                <div className="hidden px-2.5 pb-1 text-[11px] font-medium text-fg-muted xl:block">
+                  {groupName}
+                </div>
+                {NAV_ITEMS.filter((n) => n.group === groupName).map(({ key, label, shortLabel, icon: Icon }) => {
+                  const active = view === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setView(key)}
+                      title={label}
+                      aria-label={label}
+                      aria-current={active ? "page" : undefined}
+                      className={`group relative flex h-8 items-center justify-center gap-2.5 rounded-md px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors xl:justify-start ${
+                        active ? "text-fg" : "text-fg-muted hover:bg-elevated/50 hover:text-fg-secondary"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="sidebar-active-bg"
+                          transition={{ duration: 0.18, ease: EXPO_OUT }}
+                          className="absolute inset-0 rounded-md border border-border-input bg-elevated"
+                        />
+                      )}
+                      {active && (
+                        <motion.span
+                          layoutId="sidebar-active-bar"
+                          transition={{ duration: 0.18, ease: EXPO_OUT }}
+                          className="absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-full bg-accent"
+                        />
+                      )}
+                      <Icon className={`relative z-10 h-4 w-4 shrink-0 ${active ? "text-accent" : "group-hover:text-fg"}`} />
+                      <span className="relative z-10 hidden truncate xl:inline">{shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col items-center gap-2 border-t border-border-subtle pt-3 xl:items-stretch">
+            <div className="flex items-center justify-center gap-2 px-1 xl:justify-start">
+              <span
+                className={`animate-live-dot h-2 w-2 shrink-0 rounded-full ${
+                  universe?.source === "LIVE" ? "bg-profit" : "bg-warning"
+                }`}
+                title={universe?.sourceNote ?? "Feed status"}
+              />
+              <span className="hidden text-[11px] font-medium text-fg-secondary xl:inline">
+                {universe?.source === "LIVE" ? `${universe.liveCount} live feeds` : "Demo fallback"}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-1 rounded-md border border-border-subtle bg-sink p-0.5 xl:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setTheme("light")}
+                title="Light Theme"
+                aria-label="Light theme"
+                className={`flex h-7 items-center justify-center gap-1 rounded-[4px] text-[11px] font-medium transition-colors ${
+                  theme === "light" ? "border border-border-input bg-elevated text-fg" : "text-fg-muted hover:text-fg"
+                }`}
+              >
+                <Sun className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">Light</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme("dark")}
+                title="Dark Theme"
+                aria-label="Dark theme"
+                className={`flex h-7 items-center justify-center gap-1 rounded-[4px] text-[11px] font-medium transition-colors ${
+                  theme === "dark" ? "border border-border-input bg-elevated text-fg" : "text-fg-muted hover:text-fg"
+                }`}
+              >
+                <Moon className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">Dark</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+
+        {/* Mobile Slide-Out Navigation Drawer */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <div className="fixed inset-0 z-50 flex md:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16, ease: EXPO_OUT }}
+                onClick={() => setMobileMenuOpen(false)}
+                className="ob-scrim fixed inset-0"
+              />
+              <motion.aside
+                initial={{ x: "-100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "-100%" }}
+                transition={{ duration: 0.22, ease: EXPO_OUT }}
+                className="relative z-10 flex h-full w-64 max-w-[82vw] flex-col justify-between border-r border-border-input bg-surface p-3"
+              >
+                <div className="overflow-y-auto">
+                  <div className="mb-3 flex items-center justify-between border-b border-border-subtle pb-3">
+                    <div className="flex items-center gap-2">
+                      <Activity className="h-4 w-4 text-accent" />
+                      <div>
+                        <div className="text-sm font-semibold text-fg">blockdesk</div>
+                        <div className="text-[11px] text-fg-muted">Paper mode</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setMobileMenuOpen(false)}
+                      aria-label="Close navigation menu"
+                      className="flex h-8 w-8 items-center justify-center rounded-md border border-border-subtle text-fg-muted hover:text-fg"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  {/* Mobile market filter */}
+                  <div className="mb-3 grid grid-cols-4 gap-1 rounded-md border border-border-subtle bg-sink p-1">
+                    {(
+                      [
+                        ["all", "All"],
+                        ["india", "IN"],
+                        ["us", "US"],
+                        ["crypto", "Cr"],
+                      ] as const
+                    ).map(([m, lbl]) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          setMarket(m);
+                          setSector("all");
+                        }}
+                        className={`rounded-[4px] py-1.5 text-[11px] font-medium transition-colors ${
+                          market === m ? "border border-border-input bg-elevated text-fg" : "text-fg-muted"
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+
+                  {NAV_GROUPS.map((groupName) => (
+                    <div key={groupName} className="mb-2 flex flex-col gap-0.5">
+                      <div className="px-2 pb-1 pt-1 text-[11px] font-medium text-fg-muted">{groupName}</div>
+                      {NAV_ITEMS.filter((n) => n.group === groupName).map(({ key, shortLabel, icon: Icon }) => {
+                        const active = view === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => {
+                              setView(key);
+                              setMobileMenuOpen(false);
+                            }}
+                            className={`flex h-10 items-center gap-2.5 rounded-md border px-2.5 text-[13px] font-medium transition-colors ${
+                              active
+                                ? "border-border-input bg-elevated text-fg"
+                                : "border-transparent text-fg-secondary hover:bg-elevated/50"
+                            }`}
+                          >
+                            <Icon className={`h-4 w-4 shrink-0 ${active ? "text-accent" : "text-fg-muted"}`} />
+                            <span>{shortLabel}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-col gap-2 border-t border-border-subtle pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setTicketOpen(true);
+                    }}
+                    className="h-9 rounded-md border border-accent bg-accent text-xs font-semibold text-accent-ink"
+                  >
+                    Open Paper Ticket
+                  </button>
+                  <div className="grid grid-cols-2 gap-1 rounded-md border border-border-subtle bg-sink p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setTheme("light")}
+                      className={`flex h-8 items-center justify-center gap-1 rounded-[4px] text-xs font-medium ${
+                        theme === "light" ? "bg-elevated text-fg" : "text-fg-muted"
+                      }`}
+                    >
+                      <Sun className="h-3.5 w-3.5" /> Light
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTheme("dark")}
+                      className={`flex h-8 items-center justify-center gap-1 rounded-[4px] text-xs font-medium ${
+                        theme === "dark" ? "bg-elevated text-fg" : "text-fg-muted"
+                      }`}
+                    >
+                      <Moon className="h-3.5 w-3.5" /> Dark
+                    </button>
+                  </div>
+                </div>
+              </motion.aside>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* Main Column */}
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <TopBar
+            search={search}
+            onSearchChange={setSearch}
+            searchRef={searchRef}
+            market={market}
+            onMarketChange={(m) => {
+              setMarket(m);
+              setSector("all");
+            }}
+            sideFilter={sideFilter}
+            onSideFilterChange={setSideFilter}
+            sector={sector}
+            onSectorChange={setSector}
+            sortMode={sortMode}
+            onSortModeChange={setSortMode}
+            universe={universe}
+            clockUtc={clockUtc}
+            watchlistCount={watchlist.length}
+            triggeredAlertsCount={triggeredAlertsCount}
+            refreshing={refreshing}
+            killConfirm={killConfirm}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            onOpenWatchlist={() => setWatchDrawerOpen(true)}
+            onOpenTicket={() => setTicketOpen(true)}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
+            onForceRefresh={() => loadUniverse(true)}
+            onTriggerKill={triggerKill}
+          />
+
+          {/* Fail-closed banner when upstream live feed falls back to demo/sample data */}
+          {universe?.source === "SAMPLE" && (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-2 border-b border-warning/40 bg-warning/10 px-3 py-1.5 text-[11.5px] font-medium text-warning sm:px-4"
+            >
+              <span>Demo and research-only feed active. Live quotes unreachable; do not treat prices as executable.</span>
+              <button type="button" onClick={() => loadUniverse(true)} className="shrink-0 whitespace-nowrap underline">
+                Retry live
+              </button>
+            </div>
+          )}
+
+          {/* Global Index Tape — crisp horizontal ledger */}
+          {universe?.indices && universe.indices.length > 0 && (
+            <div className="no-scrollbar flex h-7 shrink-0 items-center divide-x divide-border-subtle overflow-x-auto border-b border-border-subtle bg-sink px-2 sm:px-4">
+              {universe.indices.map((idx) => (
+                <div key={idx.symbol} className="flex shrink-0 items-center gap-2 px-3 first:pl-1">
+                  <span className="text-[11px] font-medium text-fg-muted">{idx.label}</span>
+                  <span className="font-mono text-[11px] tabular-nums text-fg">{fmtPx(idx.price, "")}</span>
+                  <span
+                    className={`font-mono text-[11px] font-medium tabular-nums ${
+                      idx.chgPct >= 0 ? "text-profit" : "text-loss"
+                    }`}
+                  >
+                    {idx.chgPct >= 0 ? "+" : ""}
+                    {idx.chgPct.toFixed(2)}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {notice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center justify-between border-b border-destructive/40 bg-destructive/15 px-4 py-1.5 text-xs font-medium text-destructive"
+            >
+              <span>{notice}</span>
+              <button type="button" onClick={() => setNotice(null)} className="underline">
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {/* Mode Switcher Bar with layoutId sliding indicator */}
+          <div className="no-scrollbar flex h-10 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface px-2.5 sm:px-4">
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="mr-1.5 shrink-0 whitespace-nowrap text-[11.5px] font-medium text-fg-muted">
+                Mode
+              </span>
+              {MODE_TABS.map((t) => {
+                const active = mode === t.key;
                 return (
                   <button
-                    key={key}
+                    key={t.key}
                     type="button"
-                    onClick={() => setView(key)}
-                    title={label}
-                    aria-label={label}
-                    aria-current={active ? "page" : undefined}
-                    className={`group relative flex h-8 items-center justify-center gap-2.5 rounded-lg px-2.5 text-[12px] font-medium transition-all xl:justify-start ${
-                      active
-                        ? "bg-elevated text-fg shadow-sm"
-                        : "text-fg-muted hover:bg-elevated/60 hover:text-fg-secondary"
+                    aria-pressed={active}
+                    title={`Filter terminal & strategies to ${t.label}`}
+                    onClick={() => {
+                      setMode(t.key);
+                      setSector("all");
+                    }}
+                    className={`relative shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                      active ? "text-accent" : "text-fg-muted hover:bg-elevated/50 hover:text-fg"
                     }`}
                   >
                     {active && (
-                      <span className="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-full bg-profit" />
+                      <motion.span
+                        layoutId="mode-strip-active"
+                        transition={{ duration: 0.18, ease: EXPO_OUT }}
+                        className="absolute inset-0 rounded-md border border-accent/45 bg-accent/12"
+                      />
                     )}
-                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-profit" : "group-hover:text-fg"}`} />
-                    <span className="hidden truncate xl:inline">{shortLabel}</span>
+                    <span className="relative z-10">{t.label}</span>
                   </button>
                 );
               })}
             </div>
-          ))}
-        </div>
-
-        <div className="flex flex-col items-center gap-2 border-t border-border-subtle pt-3 xl:items-stretch">
-          <div className="flex items-center justify-center gap-2 px-1 xl:justify-start">
-            <span
-              className={`animate-live-dot h-2 w-2 shrink-0 rounded-full ${
-                universe?.source === "LIVE" ? "bg-profit" : "bg-warning"
-              }`}
-              title={universe?.sourceNote ?? "Feed status"}
-            />
-            <span className="hidden text-[11px] font-medium text-fg-secondary xl:inline">
-              {universe?.source === "LIVE" ? `${universe.liveCount} Live Feeds` : "Demo Fallback"}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 gap-1 rounded-lg border border-border-subtle bg-canvas/70 p-0.5 xl:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setTheme("light")}
-              title="Light Theme"
-              aria-label="Light theme"
-              className={`flex h-7 items-center justify-center gap-1 rounded-md text-[11px] font-medium transition-colors ${
-                theme === "light" ? "bg-elevated text-fg shadow-sm" : "text-fg-muted hover:text-fg"
-              }`}
-            >
-              <Sun className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Light</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme("dark")}
-              title="Dark Theme"
-              aria-label="Dark theme"
-              className={`flex h-7 items-center justify-center gap-1 rounded-md text-[11px] font-medium transition-colors ${
-                theme === "dark" ? "bg-elevated text-fg shadow-sm" : "text-fg-muted hover:text-fg"
-              }`}
-            >
-              <Moon className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Dark</span>
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <TopBar
-          search={search}
-          onSearchChange={setSearch}
-          searchRef={searchRef}
-          market={market}
-          onMarketChange={(m) => {
-            setMarket(m);
-            setSector("all");
-          }}
-          sideFilter={sideFilter}
-          onSideFilterChange={setSideFilter}
-          sector={sector}
-          onSectorChange={setSector}
-          sortMode={sortMode}
-          onSortModeChange={setSortMode}
-          universe={universe}
-          clockUtc={clockUtc}
-          watchlistCount={watchlist.length}
-          triggeredAlertsCount={alerts.filter((a) => a.triggered).length}
-          refreshing={refreshing}
-          killConfirm={killConfirm}
-          onOpenWatchlist={() => setWatchDrawerOpen(true)}
-          onOpenTicket={() => setTicketOpen(true)}
-          onOpenShortcuts={() => setShortcutsOpen(true)}
-          onForceRefresh={() => loadUniverse(true)}
-          onTriggerKill={triggerKill}
-        />
-
-        {/* Fail-closed banner when upstream live feed falls back to demo/sample data */}
-        {universe?.source === "SAMPLE" && (
-          <div
-            role="alert"
-            className="flex items-center justify-between gap-2 border-b border-warning/40 bg-warning/10 px-3 py-1 font-mono text-[10px] font-semibold text-warning"
-          >
-            <span>DEMO / RESEARCH-ONLY FEED ACTIVE — Live quotes unreachable; do not treat prices as executable.</span>
-            <button type="button" onClick={() => loadUniverse(true)} className="shrink-0 underline">
-              Retry live
-            </button>
-          </div>
-        )}
-
-        {/* Live Global Index Tape */}
-        {universe?.indices && universe.indices.length > 0 && (
-          <div className="no-scrollbar flex h-7 shrink-0 items-center gap-5 overflow-x-auto border-b border-border-subtle bg-canvas/90 px-4 font-mono text-[11px] tabular-nums">
-            {universe.indices.map((idx) => (
-              <div key={idx.symbol} className="flex shrink-0 items-center gap-1.5">
-                <span className="font-sans text-[10.5px] font-medium text-fg-muted">{idx.label}</span>
-                <span className="text-fg">{fmtPx(idx.price, "")}</span>
-                <span className={`font-semibold ${idx.chgPct >= 0 ? "text-profit" : "text-loss"}`}>
-                  {idx.chgPct >= 0 ? "+" : ""}
-                  {idx.chgPct.toFixed(2)}%
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {notice && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex items-center justify-between border-b border-destructive/40 bg-destructive/15 px-4 py-1.5 text-xs font-medium text-destructive"
-          >
-            <span>{notice}</span>
-            <button type="button" onClick={() => setNotice(null)} className="underline">
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {/* Mode Switcher Bar (Intraday / Interday / Long-Term / ETFs / Options / Crypto) */}
-        <div className="no-scrollbar flex h-10 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface/75 px-3 sm:px-4">
-          <div className="flex shrink-0 items-center gap-1">
-            <span className="mr-1.5 shrink-0 whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">
-              Mode
-            </span>
-            {MODE_TABS.map((t) => (
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
-                key={t.key}
                 type="button"
-                aria-pressed={mode === t.key}
-                title={`Filter terminal & strategies to ${t.label}`}
-                onClick={() => {
-                  setMode(t.key);
-                  setSector("all");
-                }}
-                className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-all ${
-                  mode === t.key
-                    ? "bg-profit/15 text-profit ring-1 ring-profit/40"
-                    : "text-fg-muted hover:bg-elevated/60 hover:text-fg"
+                onClick={() => setView("PICKS")}
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                  view === "PICKS"
+                    ? "border-profit/60 bg-profit/15 text-profit"
+                    : "border-border-subtle bg-sink text-fg-secondary hover:border-profit/50 hover:text-profit"
                 }`}
               >
-                {t.label}
+                <Sparkles className="h-3.5 w-3.5" />
+                Best Setups Now
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setView("STRAT")}
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                  view === "STRAT"
+                    ? "border-buy/60 bg-buy/15 text-buy"
+                    : "border-border-subtle bg-sink text-fg-secondary hover:border-buy/50 hover:text-buy"
+                }`}
+              >
+                <BookMarked className="h-3.5 w-3.5" />
+                Vault ({TOTAL_STRATEGY_COUNT})
+              </button>
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setView("PICKS")}
-              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
-                view === "PICKS"
-                  ? "border-profit/60 bg-profit/18 text-profit"
-                  : "border-profit/30 bg-profit/8 text-profit hover:bg-profit/15"
-              }`}
+
+          {/* Active View Content — instant mount + GPU opacity/y glide */}
+          <main className="flex min-h-0 flex-1 overflow-hidden">
+            <motion.div
+              key={view}
+              initial={{ opacity: 0.72, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: EXPO_OUT }}
+              className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              Best Setups Now
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("STRAT")}
-              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
-                view === "STRAT"
-                  ? "border-buy/60 bg-buy/18 text-buy"
-                  : "border-border-subtle bg-canvas/80 text-fg-secondary hover:border-border-input hover:text-fg"
-              }`}
-            >
-              <BookMarked className="h-3.5 w-3.5" />
-              Vault ({TOTAL_STRATEGY_COUNT})
-            </button>
-          </div>
-        </div>
+              <ErrorBoundary>
+                {view === "TERM" && (
+                  <TerminalView
+                    data={universe}
+                    activeSector={sector}
+                    onSelectSector={setSector}
+                    sortMode={sortMode}
+                    sideFilter={sideFilter}
+                    onOpenChart={(sym) => {
+                      setActiveSymbol(sym);
+                      setView("CH");
+                    }}
+                    onOpenRisk={() => setView("RSK")}
+                  />
+                )}
 
-        {/* Active View Content */}
-        <main key={view} className="animate-view-in flex min-h-0 flex-1 overflow-hidden">
-          <ErrorBoundary>
-          {view === "TERM" && (
-            <TerminalView
-              data={universe}
-              activeSector={sector}
-              onSelectSector={setSector}
-              sortMode={sortMode}
-              sideFilter={sideFilter}
-              onOpenChart={(sym) => {
-                setActiveSymbol(sym);
-                setView("CH");
-              }}
-              onOpenRisk={() => setView("RSK")}
-            />
-          )}
+                {view === "PICKS" && (
+                  <BestPicksView
+                    search={search}
+                    mode={mode}
+                    market={market}
+                    apiBase={API}
+                    onChangeMode={setMode}
+                    onOpenChart={(sym) => {
+                      setActiveSymbol(sym);
+                      setView("CH");
+                    }}
+                    onOpenRisk={() => setView("RSK")}
+                    onOpenVault={() => setView("STRAT")}
+                  />
+                )}
 
-          {view === "PICKS" && (
-            <BestPicksView
-              search={search}
-              mode={mode}
-              market={market}
-              apiBase={API}
-              onChangeMode={setMode}
-              onOpenChart={(sym) => {
-                setActiveSymbol(sym);
-                setView("CH");
-              }}
-              onOpenRisk={() => setView("RSK")}
-              onOpenVault={() => setView("STRAT")}
-            />
-          )}
+                {view === "STRAT" && (
+                  <StrategyVaultView
+                    search={search}
+                    mode={mode}
+                    market={market}
+                    apiBase={API}
+                    onChangeMode={setMode}
+                    onOpenPicks={() => setView("PICKS")}
+                    onOpenChart={(sym) => {
+                      setActiveSymbol(sym);
+                      setView("CH");
+                    }}
+                    onOpenTicket={() => setTicketOpen(true)}
+                  />
+                )}
 
-          {view === "STRAT" && (
-            <StrategyVaultView
-              search={search}
-              mode={mode}
-              market={market}
-              apiBase={API}
-              onChangeMode={setMode}
-              onOpenPicks={() => setView("PICKS")}
-              onOpenChart={(sym) => {
-                setActiveSymbol(sym);
-                setView("CH");
-              }}
-              onOpenTicket={() => setTicketOpen(true)}
-            />
-          )}
+                {view === "CH" && (
+                  <div className="flex min-w-0 flex-1 overflow-hidden">
+                    <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                      <div className="no-scrollbar flex min-h-11 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface px-3 py-1.5">
+                        <div className="flex shrink-0 items-center gap-2">
+                          <select
+                            aria-label="Switch chart symbol"
+                            value={activeSymbol}
+                            onChange={(e) => setActiveSymbol(e.target.value)}
+                            className="h-8 rounded-md border border-border-input bg-sink px-2.5 font-mono text-xs font-medium text-fg"
+                          >
+                            {Array.from(new Set([activeSymbol, ...(universe?.rows ?? []).slice(0, 60).map((r) => r.symbol)])).map((sym) => (
+                              <option key={sym} value={sym}>
+                                {sym}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => toggleWatch(activeSymbol)}
+                            aria-label={watchlist.includes(activeSymbol) ? "Remove from watchlist" : "Add to watchlist"}
+                            title={watchlist.includes(activeSymbol) ? "Remove from watchlist" : "Star to watchlist"}
+                            className={`flex h-8 w-8 items-center justify-center rounded-md border transition-colors ${
+                              watchlist.includes(activeSymbol)
+                                ? "border-accent/60 bg-accent/15 text-accent"
+                                : "border-border-subtle bg-sink text-fg-muted hover:text-accent"
+                            }`}
+                          >
+                            <Star className={`h-3.5 w-3.5 ${watchlist.includes(activeSymbol) ? "fill-accent" : ""}`} />
+                          </button>
 
-          {view === "CH" && (
-            <div className="flex min-w-0 flex-1 overflow-hidden">
-              <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                <div className="no-scrollbar flex min-h-11 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface px-3 py-1.5">
-                  <div className="flex shrink-0 items-center gap-2">
-                    <select
-                      aria-label="Switch chart symbol"
-                      value={activeSymbol}
-                      onChange={(e) => setActiveSymbol(e.target.value)}
-                      className="h-8 rounded-lg border border-border-input bg-canvas px-2.5 font-mono text-xs font-bold text-fg outline-none focus:border-buy"
-                    >
-                      {Array.from(new Set([activeSymbol, ...(universe?.rows ?? []).slice(0, 60).map((r) => r.symbol)])).map((sym) => (
-                        <option key={sym} value={sym}>
-                          {sym}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => toggleWatch(activeSymbol)}
-                      aria-label={watchlist.includes(activeSymbol) ? "Remove from watchlist" : "Add to watchlist"}
-                      title={watchlist.includes(activeSymbol) ? "Remove from watchlist" : "Star to watchlist"}
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
-                        watchlist.includes(activeSymbol)
-                          ? "border-warning/50 bg-warning/15 text-warning"
-                          : "border-border-subtle bg-canvas text-fg-muted hover:text-warning"
-                      }`}
-                    >
-                      <Star className={`h-3.5 w-3.5 ${watchlist.includes(activeSymbol) ? "fill-warning" : ""}`} />
-                    </button>
-                    {/* Segmented Timeframe Switcher */}
-                    <div className="flex items-center gap-0.5 rounded-lg border border-border-subtle bg-canvas p-0.5">
-                      {(["5m", "15m", "1h", "1d"] as TimeframeKey[]).map((tf) => (
+                          {/* Segmented Timeframe Switcher with layoutId */}
+                          <div className="flex items-center gap-0.5 rounded-md border border-border-subtle bg-sink p-0.5">
+                            {(["5m", "15m", "1h", "1d"] as TimeframeKey[]).map((tf) => {
+                              const active = timeframe === tf;
+                              return (
+                                <button
+                                  key={tf}
+                                  type="button"
+                                  onClick={() => setTimeframe(tf)}
+                                  className={`relative rounded-[4px] px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
+                                    active ? "text-accent" : "text-fg-muted hover:text-fg"
+                                  }`}
+                                >
+                                  {active && (
+                                    <motion.span
+                                      layoutId="chart-tf-pill"
+                                      transition={{ duration: 0.16, ease: EXPO_OUT }}
+                                      className="absolute inset-0 rounded-[4px] border border-border-input bg-elevated"
+                                    />
+                                  )}
+                                  <span className="relative z-10">{tf}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <span className="hidden rounded-[4px] border border-border-subtle bg-sink px-2 py-0.5 text-[11px] font-medium text-fg-muted sm:inline">
+                            {chart?.data_source_tier ?? "Loading"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setShowEma((v) => !v)}
+                            className={`rounded-md border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
+                              showEma ? "border-buy/60 bg-buy/12 text-buy" : "border-border-subtle bg-sink text-fg-muted hover:text-fg"
+                            }`}
+                          >
+                            EMA 20
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowVwap((v) => !v)}
+                            className={`rounded-md border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
+                              showVwap ? "border-accent/60 bg-accent/12 text-accent" : "border-border-subtle bg-sink text-fg-muted hover:text-fg"
+                            }`}
+                          >
+                            VWAP
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowSmc((v) => !v)}
+                            className={`rounded-md border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
+                              showSmc ? "border-profit/60 bg-profit/12 text-profit" : "border-border-subtle bg-sink text-fg-muted hover:text-fg"
+                            }`}
+                          >
+                            SMC Zones
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setView("OPT")}
+                            className="rounded-md border border-border-subtle bg-sink px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap text-fg-secondary transition-colors hover:border-buy/50 hover:text-buy"
+                          >
+                            Chain
+                          </button>
+                        </div>
+                      </div>
+                      <ChartBestStrategyStrip chart={chart} onSelect={(item) => setChartModalItem(item)} />
+                      <div className="min-h-0 flex-1">
+                        <ChartWorkspace data={chart} showEma={showEma} showVwap={showVwap} showSmc={showSmc} />
+                      </div>
+                    </div>
+
+                    {/* Right Strategy Advisor & News Rail */}
+                    <aside className="hidden w-80 shrink-0 flex-col border-l border-border-subtle bg-surface lg:flex">
+                      <div className="grid shrink-0 grid-cols-2 border-b border-border-subtle text-[11.5px] font-medium">
                         <button
-                          key={tf}
                           type="button"
-                          onClick={() => setTimeframe(tf)}
-                          className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold uppercase transition-all ${
-                            timeframe === tf ? "bg-elevated text-profit shadow-sm" : "text-fg-muted hover:text-fg"
+                          onClick={() => setChartRailTab("strategies")}
+                          className={`relative py-2.5 transition-colors ${
+                            chartRailTab === "strategies" ? "text-fg" : "text-fg-muted hover:text-fg"
                           }`}
                         >
-                          {tf}
+                          Strategies ({TOTAL_STRATEGY_COUNT})
+                          {chartRailTab === "strategies" && (
+                            <motion.span
+                              layoutId="chart-rail-tab"
+                              transition={{ duration: 0.16, ease: EXPO_OUT }}
+                              className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent"
+                            />
+                          )}
                         </button>
-                      ))}
-                    </div>
-                    <span className="hidden rounded-full border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-[10px] font-medium text-fg-muted sm:inline">
-                      {chart?.data_source_tier ?? "loading"}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowEma((v) => !v)}
-                      className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
-                        showEma ? "border-buy/60 bg-buy/12 text-buy" : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
-                      }`}
-                    >
-                      EMA20
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowVwap((v) => !v)}
-                      className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
-                        showVwap ? "border-warning/60 bg-warning/12 text-warning" : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
-                      }`}
-                    >
-                      VWAP
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowSmc((v) => !v)}
-                      className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
-                        showSmc ? "border-profit/60 bg-profit/12 text-profit" : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
-                      }`}
-                    >
-                      SMC Zones
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setView("OPT")}
-                      className="rounded-md border border-border-subtle bg-canvas px-2.5 py-1 font-mono text-[11px] font-medium text-fg-secondary transition-colors hover:border-buy/50 hover:text-buy"
-                    >
-                      Chain
-                    </button>
-                  </div>
-                </div>
-                <ChartBestStrategyStrip chart={chart} onSelect={(item) => setChartModalItem(item)} />
-                <div className="min-h-0 flex-1">
-                  <ChartWorkspace data={chart} showEma={showEma} showVwap={showVwap} showSmc={showSmc} />
-                </div>
-              </div>
-
-              {/* Right Strategy Advisor & News Rail */}
-              <aside className="hidden w-80 shrink-0 flex-col border-l border-border-subtle bg-surface lg:flex">
-                <div className="grid shrink-0 grid-cols-2 border-b border-border-subtle font-mono text-[9.5px] font-bold uppercase">
-                  <button
-                    type="button"
-                    onClick={() => setChartRailTab("strategies")}
-                    className={`py-2 transition-colors ${
-                      chartRailTab === "strategies"
-                        ? "border-b-2 border-profit bg-canvas text-profit"
-                        : "text-fg-muted hover:text-fg"
-                    }`}
-                  >
-                    Strategies ({TOTAL_STRATEGY_COUNT})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChartRailTab("news")}
-                    className={`flex items-center justify-center gap-1 py-2 transition-colors ${
-                      chartRailTab === "news"
-                        ? "border-b-2 border-profit bg-canvas text-profit"
-                        : "text-fg-muted hover:text-fg"
-                    }`}
-                  >
-                    <Newspaper className="h-3 w-3" />
-                    Headlines
-                  </button>
-                </div>
-
-                {chartRailTab === "strategies" ? (
-                  <div className="min-h-0 flex-1 overflow-hidden">
-                    <ChartStrategyRail
-                      chart={chart}
-                      onOpenTicket={() => setTicketOpen(true)}
-                      onOpenEdgeLab={() => setView("EDGE")}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex-1 overflow-y-auto p-2">
-                    {news.length === 0 ? (
-                      <div className="p-2 font-mono text-[10px] text-fg-muted">
-                        No recent RSS headlines returned for this ticker.
+                        <button
+                          type="button"
+                          onClick={() => setChartRailTab("news")}
+                          className={`relative flex items-center justify-center gap-1.5 py-2.5 transition-colors ${
+                            chartRailTab === "news" ? "text-fg" : "text-fg-muted hover:text-fg"
+                          }`}
+                        >
+                          <Newspaper className="h-3.5 w-3.5" />
+                          Headlines
+                          {chartRailTab === "news" && (
+                            <motion.span
+                              layoutId="chart-rail-tab"
+                              transition={{ duration: 0.16, ease: EXPO_OUT }}
+                              className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent"
+                            />
+                          )}
+                        </button>
                       </div>
-                    ) : (
-                      <div className="flex flex-col gap-2">
-                        {news.map((item, i) => (
-                          <a
-                            key={i}
-                            href={item.link}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="group flex flex-col gap-1 border border-border-subtle bg-canvas p-2 transition-colors hover:border-border-input"
-                          >
-                            <div className="flex items-start justify-between gap-1 text-[11px] leading-snug text-fg group-hover:text-profit">
-                              <span>{item.title}</span>
-                              <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 opacity-50" />
+
+                      {chartRailTab === "strategies" ? (
+                        <div className="min-h-0 flex-1 overflow-hidden">
+                          <ChartStrategyRail
+                            chart={chart}
+                            onOpenTicket={() => setTicketOpen(true)}
+                            onOpenEdgeLab={() => setView("EDGE")}
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex-1 overflow-y-auto p-2.5">
+                          {news.length === 0 ? (
+                            <div className="p-2 text-xs text-fg-muted">
+                              No recent RSS headlines returned for this ticker.
                             </div>
-                            <div className="font-mono text-[9px] text-fg-muted">
-                              {item.source} · {item.pubDate ? item.pubDate.slice(0, 16) : ""}
+                          ) : (
+                            <div className="flex flex-col divide-y divide-border-subtle">
+                              {news.map((item, i) => (
+                                <a
+                                  key={i}
+                                  href={item.link}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="group flex flex-col gap-1 py-2.5 transition-colors first:pt-1"
+                                >
+                                  <div className="flex items-start justify-between gap-2 text-[12px] leading-snug text-fg group-hover:text-accent">
+                                    <span>{item.title}</span>
+                                    <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 opacity-60" />
+                                  </div>
+                                  <div className="flex items-center justify-between text-[11px] text-fg-muted">
+                                    <span>{item.source}</span>
+                                    <span className="font-mono tabular-nums">{item.pubDate ? item.pubDate.slice(0, 16) : ""}</span>
+                                  </div>
+                                </a>
+                              ))}
                             </div>
-                          </a>
-                        ))}
-                      </div>
-                    )}
+                          )}
+                        </div>
+                      )}
+                    </aside>
                   </div>
                 )}
-              </aside>
-            </div>
-          )}
 
-          {view === "OPT" && <OptionsChainView />}
+                {view === "OPT" && <OptionsChainView />}
+                {view === "MF" && <MutualFundsView />}
+                {view === "HUB" && <MarketsHubView />}
+                {view === "EDGE" && <EdgeReportView activeSymbol={activeSymbol} apiBase={API} />}
 
-          {view === "MF" && <MutualFundsView />}
-
-          {view === "HUB" && <MarketsHubView />}
-
-          {view === "EDGE" && <EdgeReportView activeSymbol={activeSymbol} apiBase={API} />}
-
-          {view === "RSK" && (
-            <div className="ob-stage-bg flex min-w-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-5">
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-[360px_1fr]">
-                <div className="ob-card flex flex-col gap-4 p-5">
-                  <div>
-                    <h2 className="text-sm font-semibold text-fg">Position Sizing Helper</h2>
-                    <p className="mt-1 text-xs leading-relaxed text-fg-muted">
-                      Manual review only — execute directly in your broker app (Zerodha Kite, Upstox, or Alpaca).
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    <label className="flex flex-col gap-1 text-[11px] font-medium text-fg-secondary">
-                      <span>Account Capital</span>
-                      <input
-                        type="number"
-                        value={capital}
-                        onChange={(e) => setCapital(Number(e.target.value) || 0)}
-                        className="h-9 rounded-lg border border-border-input bg-canvas px-3 font-mono text-sm tabular-nums text-fg outline-none focus:border-buy"
-                      />
-                    </label>
-                    <div className="grid grid-cols-4 gap-1">
-                      {[
-                        [50000, "50K"],
-                        [100000, "1L"],
-                        [500000, "5L"],
-                        [1000000, "10L"],
-                      ].map(([amt, lbl]) => (
-                        <button
-                          key={lbl}
-                          type="button"
-                          onClick={() => setCapital(Number(amt))}
-                          className={`rounded-md border py-1 font-mono text-[10.5px] font-semibold transition-colors ${
-                            capital === amt
-                              ? "border-buy/50 bg-buy/15 text-buy"
-                              : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
-                          }`}
-                        >
-                          {lbl}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <label className="flex flex-col gap-1 text-[11px] font-medium text-fg-secondary">
-                        <span>Risk / Trade (%)</span>
-                        <input
-                          type="number"
-                          step="0.1"
-                          value={riskPct}
-                          onChange={(e) => setRiskPct(Number(e.target.value) || 0)}
-                          className="h-9 rounded-lg border border-border-input bg-canvas px-3 font-mono text-sm tabular-nums text-fg outline-none focus:border-buy"
-                        />
-                      </label>
-                      <label className="flex flex-col gap-1 text-[11px] font-medium text-fg-secondary">
-                        <span>Stop Dist (%)</span>
-                        <input
-                          type="number"
-                          step="0.1"
-                          value={stopPct}
-                          onChange={(e) => setStopPct(Number(e.target.value) || 0)}
-                          className="h-9 rounded-lg border border-border-input bg-canvas px-3 font-mono text-sm tabular-nums text-fg outline-none focus:border-buy"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                  <div className="ob-kpi-tile flex items-baseline justify-between">
-                    <span className="text-xs text-fg-muted">Suggested Qty</span>
-                    <span className="font-mono text-2xl font-bold tabular-nums text-profit">
-                      {suggestedQty.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="space-y-1.5 text-xs tabular-nums">
-                    <div className="flex justify-between">
-                      <span className="text-fg-muted">Active Symbol</span>
-                      <span className="font-mono font-semibold text-fg">{activeSymbol}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-fg-muted">Max Risk Budget</span>
-                      <span className="font-mono font-semibold text-warning">{maxRiskAmt.toFixed(2)}</span>
-                    </div>
-                    {riskStatus && (
-                      <div className="flex justify-between border-t border-border-subtle pt-2">
-                        <span className="text-fg-muted">Circuit Breaker</span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 font-mono text-[10.5px] font-semibold ${
-                            riskStatus.breaker_tripped
-                              ? "bg-destructive/15 text-destructive"
-                              : "bg-profit/15 text-profit"
-                          }`}
-                        >
-                          {riskStatus.breaker_tripped ? "TRIPPED" : "READY"}
-                        </span>
+                {view === "RSK" && (
+                  <div className="ob-stage-bg flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-5">
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
+                      <div className="ob-card flex flex-col gap-4 p-5">
+                        <div>
+                          <h2 className="text-sm font-semibold text-fg">Position Sizing Helper</h2>
+                          <p className="mt-1 text-xs leading-relaxed text-fg-muted">
+                            Manual review only. Execute directly in your broker app (Zerodha Kite, Upstox, or Alpaca).
+                          </p>
+                        </div>
+                        <div className="space-y-3">
+                          <label className="flex flex-col gap-1 text-xs font-medium text-fg-secondary">
+                            <span>Account capital</span>
+                            <input
+                              type="number"
+                              value={capital}
+                              onChange={(e) => setCapital(Number(e.target.value) || 0)}
+                              className="h-9 rounded-md border border-border-input bg-sink px-3 font-mono text-sm tabular-nums text-fg"
+                            />
+                          </label>
+                          <div className="grid grid-cols-4 gap-1">
+                            {[
+                              [50000, "50K"],
+                              [100000, "1L"],
+                              [500000, "5L"],
+                              [1000000, "10L"],
+                            ].map(([amt, lbl]) => (
+                              <button
+                                key={lbl}
+                                type="button"
+                                onClick={() => setCapital(Number(amt))}
+                                className={`rounded-md border py-1 font-mono text-[11px] font-medium transition-colors ${
+                                  capital === amt
+                                    ? "border-accent/60 bg-accent/15 text-accent"
+                                    : "border-border-subtle bg-sink text-fg-muted hover:text-fg"
+                                }`}
+                              >
+                                {lbl}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <label className="flex flex-col gap-1 text-xs font-medium text-fg-secondary">
+                              <span>Risk per trade (%)</span>
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={riskPct}
+                                onChange={(e) => setRiskPct(Number(e.target.value) || 0)}
+                                className="h-9 rounded-md border border-border-input bg-sink px-3 font-mono text-sm tabular-nums text-fg"
+                              />
+                            </label>
+                            <label className="flex flex-col gap-1 text-xs font-medium text-fg-secondary">
+                              <span>Stop distance (%)</span>
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={stopPct}
+                                onChange={(e) => setStopPct(Number(e.target.value) || 0)}
+                                className="h-9 rounded-md border border-border-input bg-sink px-3 font-mono text-sm tabular-nums text-fg"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                        <div className="ob-kpi-tile flex items-baseline justify-between">
+                          <span className="text-xs text-fg-muted">Suggested quantity</span>
+                          <span className="font-mono text-2xl font-medium tabular-nums text-profit">
+                            {suggestedQty.toLocaleString()}
+                          </span>
+                        </div>
+                        <dl className="space-y-1.5 text-xs tabular-nums">
+                          <div className="flex justify-between">
+                            <dt className="text-fg-muted">Active symbol</dt>
+                            <dd className="font-mono font-medium text-fg">{activeSymbol}</dd>
+                          </div>
+                          <div className="flex justify-between">
+                            <dt className="text-fg-muted">Max risk budget</dt>
+                            <dd className="font-mono font-medium text-accent">{maxRiskAmt.toFixed(2)}</dd>
+                          </div>
+                          {riskStatus && (
+                            <div className="flex justify-between border-t border-border-subtle pt-2">
+                              <dt className="text-fg-muted">Circuit breaker</dt>
+                              <dd
+                                className={`rounded-[4px] border px-2 py-0.5 text-[11px] font-medium ${
+                                  riskStatus.breaker_tripped
+                                    ? "border-destructive/40 bg-destructive/15 text-destructive"
+                                    : "border-profit/40 bg-profit/12 text-profit"
+                                }`}
+                              >
+                                {riskStatus.breaker_tripped ? "Tripped" : "Ready"}
+                              </dd>
+                            </div>
+                          )}
+                        </dl>
                       </div>
-                    )}
+                      <RiskMeterPanel onApplyRiskPct={(p) => setRiskPct(p)} />
+                    </div>
+
+                    <PortfolioAllocatorPanel
+                      apiBase={API}
+                      capital={capital}
+                      onOpenChart={(sym) => {
+                        setActiveSymbol(sym);
+                        setView("CH");
+                      }}
+                    />
+
+                    <StressTestPanel apiBase={API} capital={capital} />
                   </div>
-                </div>
-                <RiskMeterPanel onApplyRiskPct={(p) => setRiskPct(p)} />
+                )}
+
+                {view === "JRN" && <JournalView apiBase={API} activeSymbol={activeSymbol} />}
+
+                {view === "SET" && (
+                  <SettingsDoctorView
+                    apiBase={API}
+                    source={universe?.source}
+                    sourceNote={universe?.sourceNote}
+                  />
+                )}
+              </ErrorBoundary>
+            </motion.div>
+          </main>
+
+          {/* Bottom Honest Disclaimer Strip — zero middle-dot string soup */}
+          <footer className="flex min-h-7 shrink-0 items-center justify-between gap-3 border-t border-border-subtle bg-surface px-3 py-1 text-[11px] text-fg-muted sm:px-4">
+            <span className="truncate">
+              Trading has risk of loss. Research and decision support only; no financial advice.
+            </span>
+            <div className="flex shrink-0 items-center divide-x divide-border-subtle whitespace-nowrap">
+              <button
+                type="button"
+                onClick={() => setTicketOpen(true)}
+                className="hidden pr-3 transition-colors hover:text-accent sm:inline"
+              >
+                Ticket (t)
+              </button>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(true)}
+                className="hidden px-3 transition-colors hover:text-fg sm:inline"
+              >
+                Shortcuts (?)
+              </button>
+              <div className="flex items-center gap-3 pl-0 font-mono tabular-nums sm:pl-3">
+                {triggeredAlertsCount > 0 && (
+                  <span className="text-destructive">{triggeredAlertsCount} hit</span>
+                )}
+                <span>
+                  {universe?.liveCount ?? 0}/{universe?.totalCount ?? 0} live
+                </span>
+                <span className="hidden md:inline">{TOTAL_STRATEGY_COUNT} strategies</span>
+                <span className="hidden lg:inline">24 MFs</span>
               </div>
-
-              <PortfolioAllocatorPanel
-                apiBase={API}
-                capital={capital}
-                onOpenChart={(sym) => {
-                  setActiveSymbol(sym);
-                  setView("CH");
-                }}
-              />
-
-              <StressTestPanel apiBase={API} capital={capital} />
             </div>
-          )}
+          </footer>
+        </div>
 
-          {view === "JRN" && <JournalView apiBase={API} activeSymbol={activeSymbol} />}
-
-          {view === "SET" && (
-            <SettingsDoctorView
-              apiBase={API}
-              source={universe?.source}
-              sourceNote={universe?.sourceNote}
+        <AnimatePresence>
+          {watchDrawerOpen && (
+            <WatchlistAlertsPanel
+              watchlist={watchlist}
+              alerts={alerts}
+              rows={universe?.rows ?? []}
+              onClose={() => setWatchDrawerOpen(false)}
+              onToggleWatch={toggleWatch}
+              onAddAlert={addAlert}
+              onDeleteAlert={deleteAlert}
+              onImportState={(wl, al) => {
+                setWatchlist(wl);
+                saveWatchlist(wl);
+                setAlerts(al);
+                saveAlerts(al);
+              }}
+              onOpenChart={(sym) => {
+                setActiveSymbol(sym);
+                setView("CH");
+              }}
             />
           )}
-          </ErrorBoundary>
-        </main>
+        </AnimatePresence>
 
-        {/* Bottom Honest Disclaimer Strip — zero mobile overflow */}
-        <footer className="flex min-h-7 shrink-0 items-center justify-between gap-3 border-t border-border-subtle bg-surface px-3 py-1 text-[10.5px] text-fg-muted sm:px-4">
-          <span className="truncate">
-            Trading has risk of loss. Research &amp; decision support only — no financial advice.
-          </span>
-          <div className="flex shrink-0 items-center gap-3 whitespace-nowrap font-mono tabular-nums">
-            <button type="button" onClick={() => setTicketOpen(true)} className="hidden hover:text-buy sm:inline">
-              Ticket (t)
-            </button>
-            <button type="button" onClick={() => setShortcutsOpen(true)} className="hidden hover:text-profit sm:inline">
-              Shortcuts (?)
-            </button>
-            <span>
-              {alerts.filter((a) => a.triggered).length > 0 ? `${alerts.filter((a) => a.triggered).length} HIT · ` : ""}
-              {universe?.liveCount ?? 0}/{universe?.totalCount ?? 0} LIVE · {TOTAL_STRATEGY_COUNT} Strats · 24 MFs
-            </span>
-          </div>
-        </footer>
+        <AnimatePresence>
+          {ticketOpen && (
+            <PaperTradeTicket
+              symbol={activeSymbol}
+              lastPrice={lastCandle?.close ?? universe?.rows.find((r) => r.symbol === activeSymbol)?.ltp ?? null}
+              capital={capital}
+              defaultRiskPct={riskPct}
+              apiBase={API}
+              onClose={() => setTicketOpen(false)}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {shortcutsOpen && <ShortcutCheatSheet onClose={() => setShortcutsOpen(false)} />}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {chartModalItem && (
+            <StrategyPlaybookModal
+              strategy={chartModalItem.strategy}
+              scored={chartModalItem}
+              symbol={chart?.symbol ?? activeSymbol}
+              onClose={() => setChartModalItem(null)}
+              onOpenTicket={() => setTicketOpen(true)}
+              onOpenEdgeLab={() => setView("EDGE")}
+            />
+          )}
+        </AnimatePresence>
       </div>
-
-      {watchDrawerOpen && (
-        <WatchlistAlertsPanel
-          watchlist={watchlist}
-          alerts={alerts}
-          rows={universe?.rows ?? []}
-          onClose={() => setWatchDrawerOpen(false)}
-          onToggleWatch={toggleWatch}
-          onAddAlert={addAlert}
-          onDeleteAlert={deleteAlert}
-          onImportState={(wl, al) => {
-            setWatchlist(wl);
-            saveWatchlist(wl);
-            setAlerts(al);
-            saveAlerts(al);
-          }}
-          onOpenChart={(sym) => {
-            setActiveSymbol(sym);
-            setView("CH");
-          }}
-        />
-      )}
-
-      {ticketOpen && (
-        <PaperTradeTicket
-          symbol={activeSymbol}
-          lastPrice={lastCandle?.close ?? universe?.rows.find((r) => r.symbol === activeSymbol)?.ltp ?? null}
-          capital={capital}
-          defaultRiskPct={riskPct}
-          apiBase={API}
-          onClose={() => setTicketOpen(false)}
-        />
-      )}
-
-      {shortcutsOpen && <ShortcutCheatSheet onClose={() => setShortcutsOpen(false)} />}
-
-      {chartModalItem && (
-        <StrategyPlaybookModal
-          strategy={chartModalItem.strategy}
-          scored={chartModalItem}
-          symbol={chart?.symbol ?? activeSymbol}
-          onClose={() => setChartModalItem(null)}
-          onOpenTicket={() => setTicketOpen(true)}
-          onOpenEdgeLab={() => setView("EDGE")}
-        />
-      )}
-    </div>
+    </MotionConfig>
   );
 }

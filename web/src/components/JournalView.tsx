@@ -422,7 +422,7 @@ export function JournalView({ apiBase, activeSymbol }: { apiBase: string; active
           </div>
         ) : (
           <table className="w-full text-left text-[11.5px] tabular-nums">
-            <thead className="border-b border-border-subtle text-[10px] uppercase text-fg-muted">
+            <thead className="border-b border-border-subtle text-[11px] font-medium text-fg-muted">
               <tr>
                 <th className="py-2 pr-2">Date</th>
                 <th className="py-2 pr-2">Symbol</th>
@@ -491,7 +491,7 @@ export function JournalView({ apiBase, activeSymbol }: { apiBase: string; active
               .map((v, i) => `${((i / Math.max(1, equitySeries.length - 1)) * 100).toFixed(1)},${(36 - ((v - min) / span) * 32).toFixed(1)}`)
               .join(" ");
             return (
-              <svg viewBox="0 0 100 40" className="h-20 w-full" preserveAspectRatio="none">
+              <svg viewBox="0 0 100 40" className="h-20 w-full" preserveAspectRatio="none" aria-label="Cumulative journal equity curve">
                 <line x1={0} y1={36 - ((0 - min) / span) * 32} x2={100} y2={36 - ((0 - min) / span) * 32} stroke="rgba(148,163,184,0.25)" strokeDasharray="2 2" strokeWidth="0.4" />
                 <polyline points={pts} fill="none" stroke={stats.totalPnl >= 0 ? "var(--profit)" : "var(--loss)"} strokeWidth="1.2" />
               </svg>

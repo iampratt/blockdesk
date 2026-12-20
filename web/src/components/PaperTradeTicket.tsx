@@ -108,12 +108,12 @@ export function PaperTradeTicket({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
+    <div className="ob-scrim fixed inset-0 z-50 flex justify-end" onClick={onClose}>
       <div
         role="dialog"
         aria-label="Dry-Run Paper Trade Ticket"
         onClick={(e) => e.stopPropagation()}
-        className="animate-inspector-in flex h-full w-full max-w-[400px] flex-col border-l border-border-input bg-surface shadow-2xl"
+        className="animate-inspector-in flex h-full w-full max-w-[400px] flex-col border-l border-border-input bg-surface"
       >
         <div className="flex items-center justify-between border-b border-border-subtle bg-canvas/85 px-4 py-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-fg">
@@ -131,7 +131,7 @@ export function PaperTradeTicket({
         </div>
 
         <div className="border-b border-warning/30 bg-warning/10 px-4 py-2 text-[11px] font-semibold text-warning">
-          SIMULATION ONLY — No live or paper order is placed from this ticket.
+          SIMULATION ONLY: No live or paper order is placed from this ticket.
         </div>
 
         <div className="flex-1 space-y-3.5 overflow-y-auto p-4 text-xs tabular-nums">
@@ -144,7 +144,7 @@ export function PaperTradeTicket({
             <button
               type="button"
               onClick={() => setSide("buy")}
-              className={`rounded-md py-1.5 text-xs font-semibold transition-all ${
+              className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
                 side === "buy" ? "bg-profit/20 text-profit ring-1 ring-profit/40" : "text-fg-muted hover:text-fg"
               }`}
             >
@@ -153,7 +153,7 @@ export function PaperTradeTicket({
             <button
               type="button"
               onClick={() => setSide("sell")}
-              className={`rounded-md py-1.5 text-xs font-semibold transition-all ${
+              className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
                 side === "sell" ? "bg-loss/20 text-loss ring-1 ring-loss/40" : "text-fg-muted hover:text-fg"
               }`}
             >
@@ -311,7 +311,7 @@ export function PaperTradeTicket({
                   : "border-warning/45 bg-warning/10 text-warning"
               }`}
             >
-              <div className="font-bold uppercase">
+              <div className="font-semibold">
                 {serverResult.allowed ? "RISK CHECK: ALLOWED" : "RISK CHECK: BLOCKED / OFFLINE"}
               </div>
               <div className="mt-0.5 text-fg-secondary">{serverResult.reason}</div>

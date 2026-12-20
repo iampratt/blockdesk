@@ -1,70 +1,168 @@
+/* Hallmark · theme: Console (graphite/paper) · genre: modern-minimal · shape: app screen · redesign: full · modes: dark+light · motion: framer-motion expo-out · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · cut neon glows, backdrop-blur spam, transition-all, tracked-caps labels, and decorative dots; replaced with graphite 3-step hairline panels, amber operator / cool instrument semantics, Host Grotesk UI + Atkinson Hyperlegible Mono slashed-zero measurements */
 @import "tailwindcss";
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #06080d;
-  --bg-canvas-2: #0a0e16;
-  --bg-surface: #0d131f;
-  --bg-elevated: #131c2c;
-  --bg-muted: #1b263b;
-  --fg-primary: #f1f5fb;
-  --fg-secondary: #b4c2d6;
-  --fg-muted: #8898b0; /* WCAG AA >= 5.3:1 on elevated, 5.9:1 on surface, 6.4:1 on canvas */
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-input: rgba(148, 163, 184, 0.24);
 
-  /* Precision Order-Block & Flow Tokens */
-  --profit: #22e596;
-  --profit-hi: #80ffcb;
-  --loss: #ff5470;
-  --loss-hi: #ffa3b2;
-  --buy: #6aa6ff;
-  --sell: #ffb43b;
-  --warning: #ffb43b;
-  --destructive: #ff5470;
-  --chart-ema: #6aa6ff;
-  --chart-vwap: #ffb43b;
-  --grid-line: #151f30;
+  /* Console — Graphite 3-step neutral ground (zero glow, zero bloom) */
+  --color-paper: oklch(15.5% 0.008 250);
+  --color-paper-2: oklch(19.5% 0.009 250);
+  --color-paper-3: oklch(12.2% 0.007 250);
+  --color-paper-4: oklch(23.5% 0.01 250);
 
-  /* Theme-aware chart axis pill surfaces */
-  --pill-bull-bg: rgba(10, 24, 18, 0.94);
-  --pill-warn-bg: rgba(26, 20, 8, 0.94);
-  --pill-bear-bg: rgba(28, 10, 16, 0.94);
-  --axis-label-ink: rgba(176, 192, 214, 0.72);
-  --grid-hairline: rgba(148, 163, 184, 0.12);
+  /* Ink ramp */
+  --color-ink: oklch(95% 0.005 250);
+  --color-ink-2: oklch(83% 0.008 250);
+  --color-muted: oklch(69% 0.011 250);
+
+  /* Hairlines */
+  --color-rule: oklch(28.5% 0.01 250);
+  --color-rule-2: oklch(39% 0.012 250);
+
+  /* Signals — Console semantics adapted for trading workstation */
+  --color-accent: oklch(82% 0.145 80);       /* Operator amber: human actions, active focus, OB zones */
+  --color-accent-ink: oklch(17% 0.035 75);   /* High-contrast ink on amber (>= 9:1) */
+  --color-accent-soft: oklch(26% 0.045 80);
+
+  --color-cool: oklch(76% 0.12 245);         /* Instrument cool blue: EMA, links, telemetry */
+  --color-cool-ink: oklch(16% 0.03 245);
+  --color-cool-soft: oklch(25% 0.045 245);
+
+  --color-ok: oklch(76% 0.145 152);          /* Bullish / profit / live feed */
+  --color-ok-ink: oklch(15% 0.03 152);       /* High-contrast dark ink on ok (>= 8.5:1) */
+  --color-ok-soft: oklch(23% 0.035 152);
+
+  --color-bad: oklch(71% 0.165 22);          /* Bearish / loss / freeze */
+  --color-bad-ink: oklch(14% 0.03 22);       /* High-contrast dark ink on bad (>= 6.8:1) */
+  --color-bad-soft: oklch(23.5% 0.04 22);
+
+  --color-focus: oklch(82% 0.145 80);
+  --color-white: oklch(98% 0.004 250);
+  --color-scrim: oklch(8% 0.008 250 / 0.72);
+  --color-selection: oklch(82% 0.145 80 / 0.24);
+
+  /* Compatibility aliases mapped strictly to Console tokens */
+  --bg-canvas: var(--color-paper);
+  --bg-canvas-2: var(--color-paper-3);
+  --bg-surface: var(--color-paper-2);
+  --bg-elevated: var(--color-paper-4);
+  --bg-muted: var(--color-rule);
+  --fg-primary: var(--color-ink);
+  --fg-secondary: var(--color-ink-2);
+  --fg-muted: var(--color-muted);
+  --border-subtle: var(--color-rule);
+  --border-input: var(--color-rule-2);
+
+  --profit: var(--color-ok);
+  --profit-hi: oklch(85% 0.13 152);
+  --loss: var(--color-bad);
+  --loss-hi: oklch(81% 0.14 22);
+  --buy: var(--color-cool);
+  --sell: var(--color-accent);
+  --warning: var(--color-accent);
+  --destructive: var(--color-bad);
+  --chart-ema: var(--color-cool);
+  --chart-vwap: var(--color-accent);
+  --grid-line: oklch(23% 0.009 250);
+
+  /* Chart axis pills (solid high-contrast Console steps) */
+  --pill-bull-bg: oklch(19% 0.032 152);
+  --pill-warn-bg: oklch(21% 0.035 80);
+  --pill-bear-bg: oklch(20% 0.036 22);
+  --axis-label-ink: oklch(72% 0.012 250);
+  --grid-hairline: oklch(34% 0.01 250 / 0.42);
+  --bull-edge: oklch(76% 0.145 152 / 0.42);
+  --bull-edge-hi: oklch(76% 0.145 152 / 0.72);
+  --bull-tint: oklch(22% 0.034 152);
+  --bear-edge: oklch(71% 0.165 22 / 0.42);
+  --bear-edge-hi: oklch(71% 0.165 22 / 0.72);
+  --bear-tint: oklch(22% 0.038 22);
+  --ring-track: oklch(34% 0.01 250 / 0.55);
+
+  /* Spacing & radii */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-chip: 4px;
+  --rule-hair: 1px;
+
+  /* Motion tokens (exponential ease-out, zero overshoot) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.64, 0, 0.78, 0);
+  --dur-micro: 120ms;
+  --dur-short: 180ms;
+  --dur-long: 280ms;
+
+  /* Z-layers */
+  --z-base: 1;
+  --z-raised: 10;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg-canvas: #f4f6f9;
-  --bg-canvas-2: #eef2f7;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --bg-muted: #e5ecf3;
-  --fg-primary: #0b1220;
-  --fg-secondary: #374357;
-  --fg-muted: #515f73; /* WCAG AA >= 5.9:1 on canvas, 6.4:1 on surface */
-  --border-subtle: #d4dce6;
-  --border-input: #b8c5d6;
 
-  --profit: #077a4b; /* WCAG AA >= 5.0:1 on canvas, 5.4:1 on surface */
-  --profit-hi: #045c38;
-  --loss: #c4123c; /* WCAG AA >= 5.4:1 on canvas, 5.8:1 on surface */
-  --loss-hi: #9e0c2f;
-  --buy: #1d4ed8; /* WCAG AA >= 6.1:1 on canvas */
-  --sell: #9a5a00; /* WCAG AA >= 5.0:1 on canvas */
-  --warning: #9a5a00; /* WCAG AA >= 5.0:1 on canvas, 5.4:1 on surface */
-  --destructive: #c4123c;
-  --chart-ema: #1d4ed8;
-  --chart-vwap: #1d4ed8;
-  --grid-line: #e2e8f0;
+  /* Console — Paper colourway (crisp warm daylight lab sheet) */
+  --color-paper: oklch(97.2% 0.005 85);
+  --color-paper-2: oklch(99.2% 0.003 85);
+  --color-paper-3: oklch(94.2% 0.007 85);
+  --color-paper-4: oklch(91.5% 0.008 85);
 
-  /* Crisp light-mode chart axis pills (fixes black rectangles on white bg) */
-  --pill-bull-bg: rgba(236, 253, 245, 0.96);
-  --pill-warn-bg: rgba(255, 248, 230, 0.96);
-  --pill-bear-bg: rgba(255, 241, 244, 0.96);
-  --axis-label-ink: rgba(55, 67, 87, 0.72);
-  --grid-hairline: rgba(15, 23, 42, 0.1);
+  --color-ink: oklch(19% 0.01 60);
+  --color-ink-2: oklch(34% 0.012 60);
+  --color-muted: oklch(45% 0.012 60);
+
+  --color-rule: oklch(86% 0.008 80);
+  --color-rule-2: oklch(75% 0.01 80);
+
+  --color-accent: oklch(50% 0.14 68);
+  --color-accent-ink: oklch(98.5% 0.004 85);
+  --color-accent-soft: oklch(93% 0.04 75);
+
+  --color-cool: oklch(46% 0.15 252);
+  --color-cool-ink: oklch(98.5% 0.004 85);
+  --color-cool-soft: oklch(93% 0.035 252);
+
+  --color-ok: oklch(45% 0.13 155);
+  --color-ok-ink: oklch(98.5% 0.004 85);
+  --color-ok-soft: oklch(93.5% 0.035 155);
+
+  --color-bad: oklch(47% 0.18 22);
+  --color-bad-ink: oklch(98.5% 0.004 85);
+  --color-bad-soft: oklch(94% 0.035 22);
+
+  --color-focus: oklch(48% 0.15 68);
+  --color-white: oklch(99% 0.003 85);
+  --color-scrim: oklch(18% 0.01 60 / 0.48);
+  --color-selection: oklch(50% 0.14 68 / 0.18);
+
+  --profit-hi: oklch(36% 0.12 155);
+  --loss-hi: oklch(38% 0.16 22);
+  --grid-line: oklch(89% 0.007 80);
+
+  --pill-bull-bg: oklch(94% 0.035 155);
+  --pill-warn-bg: oklch(95% 0.04 75);
+  --pill-bear-bg: oklch(94.5% 0.035 22);
+  --axis-label-ink: oklch(42% 0.012 60);
+  --grid-hairline: oklch(72% 0.01 80 / 0.45);
+  --bull-edge: oklch(45% 0.13 155 / 0.45);
+  --bull-edge-hi: oklch(45% 0.13 155 / 0.78);
+  --bull-tint: oklch(95.5% 0.025 155);
+  --bear-edge: oklch(47% 0.18 22 / 0.45);
+  --bear-edge-hi: oklch(47% 0.18 22 / 0.78);
+  --bear-tint: oklch(96% 0.024 22);
+  --ring-track: oklch(78% 0.01 80 / 0.55);
 }
 
 @theme inline {
@@ -83,8 +181,14 @@
   --color-sell: var(--sell);
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
-  --font-sans: var(--font-ibm-plex), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-accent: var(--color-accent);
+  --color-accent-ink: var(--color-accent-ink);
+  --color-ok-ink: var(--color-ok-ink);
+  --color-bad-ink: var(--color-bad-ink);
+  --color-cool-ink: var(--color-cool-ink);
+  --color-sink: var(--color-paper-3);
+  --font-sans: var(--font-host-grotesk), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-atkinson-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 * {
@@ -95,52 +199,55 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-canvas);
-  color: var(--fg-primary);
-  caret-color: var(--profit);
+  width: 100%;
+  overflow-x: clip;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  caret-color: var(--color-accent);
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background-color: rgba(115, 168, 255, 0.28);
-  color: var(--fg-primary);
+  background-color: var(--color-selection);
+  color: var(--color-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--buy);
-  outline-offset: 1px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  transition: none;
 }
 
 a {
   text-underline-offset: 3px;
 }
 
-:root:not([data-theme="light"]) .ob-stage-bg {
-  background:
-    radial-gradient(55vw 50vh at 86% 45%, rgba(70, 110, 200, 0.075), transparent 72%),
-    radial-gradient(38vw 30vh at 86% 20%, rgba(25, 229, 140, 0.055), transparent 70%),
-    radial-gradient(38vw 30vh at 86% 80%, rgba(255, 71, 102, 0.055), transparent 70%),
-    radial-gradient(45vw 45vh at 16% 28%, rgba(25, 229, 140, 0.04), transparent 70%),
-    radial-gradient(45vw 45vh at 16% 72%, rgba(255, 71, 102, 0.04), transparent 70%),
-    #04060a;
-}
-
-:root[data-theme="light"] .ob-stage-bg {
-  background:
-    radial-gradient(45vw 35vh at 86% 18%, rgba(7, 122, 75, 0.05), transparent 70%),
-    radial-gradient(45vw 35vh at 86% 82%, rgba(196, 18, 60, 0.05), transparent 70%),
-    #f4f6f9;
+/* Crisp measured numerals — slashed zeroes for institutional precision */
+.font-mono,
+.measured {
+  font-variant-numeric: tabular-nums slashed-zero;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Precision thin scrollbars themed from palette */
+/* Active press feedback on every interactive control */
+button:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+/* Clean flat Console stage (no radial glow blooms, pure graphite stepping) */
+.ob-stage-bg {
+  background-color: var(--color-paper);
+}
+
+/* Thin precision scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--border-input) transparent;
+  scrollbar-color: var(--color-rule-2) transparent;
 }
 ::-webkit-scrollbar {
   width: 6px;
@@ -150,14 +257,13 @@ a {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-input);
+  background: var(--color-rule-2);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--fg-muted);
+  background: var(--color-muted);
 }
 
-/* Hide scrollbar neatly on touch-scrollable header/mode strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -166,12 +272,92 @@ a {
   scrollbar-width: none;
 }
 
-/* Precision slider for Risk Meter */
+/* High-performance off-screen rendering for long strategy/table grids */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 220px;
+}
+
+.cv-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 38px;
+}
+
+/* Console hairline surfaces (zero wide drop-shadows, zero card-inside-card clutter) */
+.ob-card {
+  background-color: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+}
+
+.ob-card-hover {
+  transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.ob-card-hover:hover {
+  border-color: var(--color-rule-2);
+  background-color: var(--color-paper-4);
+}
+
+.ob-glass-bar {
+  background-color: var(--color-paper-2);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.ob-kpi-tile {
+  background-color: var(--color-paper-3);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+/* Hero Order-Block cards — crisp tinted graphite wells, hairline edges, zero glow */
+.ob-hero-card-bull {
+  border-radius: var(--radius-card);
+  background-color: var(--bull-tint);
+  border: 1px solid var(--bull-edge);
+  transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.ob-hero-card-bull:hover {
+  border-color: var(--bull-edge-hi);
+}
+
+.ob-hero-card-bear {
+  border-radius: var(--radius-card);
+  background-color: var(--bear-tint);
+  border: 1px solid var(--bear-edge);
+  transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.ob-hero-card-bear:hover {
+  border-color: var(--bear-edge-hi);
+}
+
+/* Verified WCAG AA (>= 6.5:1) high-contrast signal badges */
+.ob-badge-bull {
+  background-color: var(--color-ok);
+  color: var(--color-ok-ink);
+}
+.ob-badge-bear {
+  background-color: var(--color-bad);
+  color: var(--color-bad-ink);
+}
+.ob-badge-buy {
+  background-color: var(--color-cool);
+  color: var(--color-cool-ink);
+}
+.ob-badge-accent {
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+/* Precision Range Slider for Risk Meter */
 input[type="range"].risk-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 5px;
-  background: var(--bg-muted);
+  background: var(--color-rule-2);
   border-radius: 999px;
   outline: none;
   touch-action: pan-y;
@@ -183,15 +369,24 @@ input[type="range"].risk-slider::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: var(--fg-primary);
-  border: 2px solid var(--bg-canvas);
+  background: var(--color-accent);
+  border: 2px solid var(--color-paper);
   cursor: pointer;
 }
 
-/* Purposeful subtle animations */
+input[type="range"].risk-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  border: 2px solid var(--color-paper);
+  cursor: pointer;
+}
+
+/* Crisp GPU-only keyframes */
 @keyframes ob-pulse-dot {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.82); }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 
 @keyframes ob-flow-dash {
@@ -199,81 +394,14 @@ input[type="range"].risk-slider::-webkit-slider-thumb {
   to { stroke-dashoffset: 0; }
 }
 
-@keyframes ob-scan-sweep {
-  0% { transform: translateX(-100%); opacity: 0; }
-  35% { opacity: 0.35; }
-  75% { opacity: 0.12; }
-  100% { transform: translateX(400%); opacity: 0; }
-}
-
 @keyframes ob-inspector-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.99); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes ob-view-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-live-dot {
-  animation: ob-pulse-dot 2s ease-in-out infinite;
-}
-
-.animate-flow-dash {
-  animation: ob-flow-dash 2s linear infinite;
-}
-
-.animate-scan-sweep {
-  animation: ob-scan-sweep 6s ease-in-out infinite;
-}
-
-.animate-inspector-in {
-  animation: ob-inspector-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.animate-view-in {
-  animation: ob-view-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* Design-taste precision surfaces & controls */
-.ob-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 4px 16px rgba(0, 0, 0, 0.18);
-}
-
-:root[data-theme="light"] .ob-card {
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 14px rgba(15, 23, 42, 0.04);
-}
-
-.ob-card-hover {
-  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
-}
-
-.ob-card-hover:hover {
-  border-color: rgba(34, 229, 150, 0.38);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.26);
-}
-
-:root[data-theme="light"] .ob-card-hover:hover {
-  border-color: rgba(7, 122, 75, 0.38);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
-}
-
-.ob-glass-bar {
-  background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.ob-kpi-tile {
-  background: var(--bg-canvas);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 0.625rem 0.75rem;
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes ob-shimmer {
@@ -281,81 +409,51 @@ input[type="range"].risk-slider::-webkit-slider-thumb {
   100% { background-position: 200% 0; }
 }
 
-.ob-skeleton {
-  background: linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-muted) 50%, var(--bg-elevated) 75%);
-  background-size: 200% 100%;
-  animation: ob-shimmer 1.6s linear infinite;
-  border-radius: 8px;
+.animate-live-dot {
+  animation: ob-pulse-dot 2.4s var(--ease-out) infinite;
 }
 
+.animate-flow-dash {
+  animation: ob-flow-dash 2.4s linear infinite;
+}
+
+.animate-inspector-in {
+  animation: ob-inspector-in var(--dur-short) var(--ease-out) forwards;
+}
+
+.animate-view-in {
+  animation: ob-view-in var(--dur-short) var(--ease-out) forwards;
+}
+
+.ob-skeleton {
+  background: linear-gradient(90deg, var(--color-paper-2) 25%, var(--color-paper-4) 50%, var(--color-paper-2) 75%);
+  background-size: 200% 100%;
+  animation: ob-shimmer 1.5s linear infinite;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-rule);
+}
+
+/* Modal scrim (solid opacity, zero costly full-viewport blur lag) */
+.ob-scrim {
+  background-color: var(--color-scrim);
+}
+
+/* Reduced-motion safety across every animation & transition */
 @media (prefers-reduced-motion: reduce) {
-  .animate-scan-sweep,
   .animate-flow-dash,
-  .ob-skeleton {
-    animation: none;
-  }
-  .animate-live-dot {
-    animation: none;
-    opacity: 1;
-  }
+  .animate-live-dot,
+  .ob-skeleton,
   .animate-inspector-in,
   .animate-view-in {
     animation: none;
   }
-}
-
-.ob-badge-bull {
-  background-color: var(--profit);
-  color: #04060a;
-}
-.ob-badge-bear {
-  background-color: var(--loss);
-  color: #04060a;
-}
-.ob-badge-buy {
-  background-color: var(--buy);
-  color: #04060a;
-}
-:root[data-theme="light"] .ob-badge-bull,
-:root[data-theme="light"] .ob-badge-bear,
-:root[data-theme="light"] .ob-badge-buy {
-  color: #ffffff;
-}
-
-.ob-hero-card-bull {
-  border-radius: 10px;
-  background: linear-gradient(145deg, rgba(34, 229, 150, 0.11) 0%, var(--bg-surface) 50%, var(--bg-surface) 100%);
-  border: 1px solid rgba(34, 229, 150, 0.34);
-  box-shadow: inset 0 1px 0 rgba(34, 229, 150, 0.18), 0 8px 24px rgba(0, 0, 0, 0.24);
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.ob-hero-card-bear {
-  border-radius: 10px;
-  background: linear-gradient(145deg, rgba(255, 84, 112, 0.11) 0%, var(--bg-surface) 50%, var(--bg-surface) 100%);
-  border: 1px solid rgba(255, 84, 112, 0.34);
-  box-shadow: inset 0 1px 0 rgba(255, 84, 112, 0.18), 0 8px 24px rgba(0, 0, 0, 0.24);
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.ob-hero-card-bull:hover {
-  transform: translateY(-1px);
-  border-color: rgba(34, 229, 150, 0.58);
-}
-
-.ob-hero-card-bear:hover {
-  transform: translateY(-1px);
-  border-color: rgba(255, 84, 112, 0.58);
-}
-
-:root[data-theme="light"] .ob-hero-card-bull {
-  background: linear-gradient(135deg, rgba(7, 122, 75, 0.08) 0%, #ffffff 50%, #ffffff 100%);
-  border: 1px solid rgba(7, 122, 75, 0.34);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-}
-
-:root[data-theme="light"] .ob-hero-card-bear {
-  background: linear-gradient(135deg, rgba(196, 18, 60, 0.08) 0%, #ffffff 50%, #ffffff 100%);
-  border: 1px solid rgba(196, 18, 60, 0.34);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  .animate-live-dot {
+    opacity: 1;
+  }
+  button:not(:disabled):active {
+    transform: none;
+  }
+  * {
+    scroll-behavior: auto;
+  }
 }
