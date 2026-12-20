@@ -25,27 +25,27 @@ function chartPalette() {
     document.documentElement.getAttribute("data-theme") === "light";
   if (isLight) {
     return {
-      bg: "#edeae3",
-      fg: "#3a3833",
-      border: "#d3cec3",
-      profit: "#1c7c54",
-      loss: "#b82d2d",
-      ema: "#2563c2",
-      vwap: "#9d6312",
-      volUp: "rgba(28, 124, 84, 0.28)",
-      volDown: "rgba(184, 45, 45, 0.28)",
+      bg: "#f7f5f0",
+      fg: "#2f333c",
+      border: "#cfc9bc",
+      profit: "#047857",
+      loss: "#be123c",
+      ema: "#0369a1",
+      vwap: "#b45309",
+      volUp: "rgba(4, 120, 87, 0.28)",
+      volDown: "rgba(190, 18, 60, 0.28)",
     };
   }
   return {
-    bg: "#0e1014",
-    fg: "#b9c0ca",
-    border: "#2a2e36",
-    profit: "#3ec882",
-    loss: "#e0665e",
-    ema: "#6cb0f2",
-    vwap: "#e3b34c",
-    volUp: "rgba(62, 200, 130, 0.28)",
-    volDown: "rgba(224, 102, 94, 0.28)",
+    bg: "#050608",
+    fg: "#c5c9d2",
+    border: "#252932",
+    profit: "#00d084",
+    loss: "#ff4552",
+    ema: "#38b6ff",
+    vwap: "#ff9e1b",
+    volUp: "rgba(0, 208, 132, 0.28)",
+    volDown: "rgba(255, 69, 82, 0.28)",
   };
 }
 

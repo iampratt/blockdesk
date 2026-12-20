@@ -515,7 +515,7 @@ export function TerminalView({
               </span>
             )}
             <span
-              className={`truncate font-semibold tracking-tight text-fg ${
+              className={`truncate font-mono font-semibold tracking-tight text-buy ${
                 tier === "c1" ? "text-[11px]" : tier === "c4" ? "text-[9.5px]" : "text-[10px]"
               }`}
             >
@@ -596,7 +596,7 @@ export function TerminalView({
                 {row.ticker.slice(0, 2)}
               </div>
               <div className="min-w-0">
-                <div className="truncate text-[12px] font-semibold leading-tight text-fg">{row.ticker}</div>
+                <div className="truncate font-mono text-[12px] font-bold leading-tight text-accent">{row.ticker}</div>
                 <div className="truncate text-[9.5px] leading-tight text-fg-muted">{row.name}</div>
               </div>
             </div>

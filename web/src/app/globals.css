@@ -1,48 +1,50 @@
-/* Hallmark · theme: Console (graphite/paper) · genre: modern-minimal · shape: app screen · redesign: full · modes: dark+light · motion: framer-motion expo-out · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · cut neon glows, backdrop-blur spam, transition-all, tracked-caps labels, and decorative dots; replaced with graphite 3-step hairline panels, amber operator / cool instrument semantics, Host Grotesk UI + Atkinson Hyperlegible Mono slashed-zero measurements */
+/* blockdesk — Authentic Bloomberg Terminal (BLP) Design System */
 @import "tailwindcss";
 
 :root {
   color-scheme: dark;
 
-  /* Console — Graphite 3-step neutral ground (zero glow, zero bloom) */
-  --color-paper: oklch(15.5% 0.008 250);
-  --color-paper-2: oklch(19.5% 0.009 250);
-  --color-paper-3: oklch(12.2% 0.007 250);
-  --color-paper-4: oklch(23.5% 0.01 250);
+  /* Bloomberg CRT / Workstation Black — crisp stepped planes, zero blur haze */
+  --color-paper: #050608;          /* Main canvas */
+  --color-paper-2: #0d0f13;        /* Primary panel surface */
+  --color-paper-3: #08090c;        /* Deepest sink: inputs, chart bg, tape */
+  --color-paper-4: #161920;        /* Hover / selected row / title bar */
 
-  /* Ink ramp */
-  --color-ink: oklch(95% 0.005 250);
-  --color-ink-2: oklch(83% 0.008 250);
-  --color-muted: oklch(69% 0.011 250);
+  /* Ink ramp — verified WCAG AA contrast on #050608 and #0d0f13 */
+  --color-ink: #f4f5f7;            /* Primary crisp white */
+  --color-ink-2: #c5c9d2;          /* Secondary readable grey */
+  --color-muted: #8c92a0;          /* Muted label ink (>= 5.4:1 on #0d0f13) */
 
-  /* Hairlines */
-  --color-rule: oklch(28.5% 0.01 250);
-  --color-rule-2: oklch(39% 0.012 250);
+  /* Structural hairlines */
+  --color-rule: #252932;           /* Standard grid / panel divider */
+  --color-rule-2: #3b414f;         /* Emphasized border / input edge */
 
-  /* Signals — Console semantics adapted for trading workstation */
-  --color-accent: oklch(82% 0.145 80);       /* Operator amber: human actions, active focus, OB zones */
-  --color-accent-ink: oklch(17% 0.035 75);   /* High-contrast ink on amber (>= 9:1) */
-  --color-accent-soft: oklch(26% 0.045 80);
+  /* Iconic Bloomberg Terminal Signals */
+  --color-accent: #ff9e1b;         /* Bloomberg Amber/Orange: <GO>, active key, headers, OB */
+  --color-accent-ink: #050608;     /* Jet black ink on amber (>= 10.1:1) */
+  --color-accent-soft: #261908;    /* Amber tint wash */
 
-  --color-cool: oklch(76% 0.12 245);         /* Instrument cool blue: EMA, links, telemetry */
-  --color-cool-ink: oklch(16% 0.03 245);
-  --color-cool-soft: oklch(25% 0.045 245);
+  --color-cool: #38b6ff;           /* Terminal Data Cyan: clickable tickers, EMA20, links */
+  --color-cool-ink: #050608;       /* Jet black ink on cyan (>= 9.1:1) */
+  --color-cool-soft: #0a1f2e;
 
-  --color-ok: oklch(76% 0.145 152);          /* Bullish / profit / live feed */
-  --color-ok-ink: oklch(15% 0.03 152);       /* High-contrast dark ink on ok (>= 8.5:1) */
-  --color-ok-soft: oklch(23% 0.035 152);
+  --color-ok: #00d084;             /* Electric green: bull, gains, live, long */
+  --color-ok-ink: #04120c;         /* Deep ink on green (>= 9.4:1) */
+  --color-ok-soft: #072118;
 
-  --color-bad: oklch(71% 0.165 22);          /* Bearish / loss / freeze */
-  --color-bad-ink: oklch(14% 0.03 22);       /* High-contrast dark ink on bad (>= 6.8:1) */
-  --color-bad-soft: oklch(23.5% 0.04 22);
+  --color-bad: #ff4552;            /* Terminal crimson: bear, losses, stops, KILL */
+  --color-bad-ink: #ffffff;        /* Crisp white on crimson (>= 4.6:1? Dark ink below!) */
+  --color-bad-soft: #260b0e;
 
-  --color-focus: oklch(82% 0.145 80);
-  --color-white: oklch(98% 0.004 250);
-  --color-scrim: oklch(8% 0.008 250 / 0.72);
-  --color-selection: oklch(82% 0.145 80 / 0.24);
+  /* Overwrite bad-ink to pure black for guaranteed >= 6.4:1 contrast */
+  --color-bad-ink: #050608;
 
-  /* Compatibility aliases mapped strictly to Console tokens */
+  --color-focus: #ff9e1b;
+  --color-white: #f8fafc;
+  --color-scrim: rgba(0, 0, 0, 0.78);
+  --color-selection: rgba(255, 158, 27, 0.30);
+
+  /* Compatibility aliases consumed by Tailwind utilities & components */
   --bg-canvas: var(--color-paper);
   --bg-canvas-2: var(--color-paper-3);
   --bg-surface: var(--color-paper-2);
@@ -55,32 +57,32 @@
   --border-input: var(--color-rule-2);
 
   --profit: var(--color-ok);
-  --profit-hi: oklch(85% 0.13 152);
+  --profit-hi: #66f2b9;
   --loss: var(--color-bad);
-  --loss-hi: oklch(81% 0.14 22);
+  --loss-hi: #ff8e96;
   --buy: var(--color-cool);
   --sell: var(--color-accent);
   --warning: var(--color-accent);
   --destructive: var(--color-bad);
   --chart-ema: var(--color-cool);
   --chart-vwap: var(--color-accent);
-  --grid-line: oklch(23% 0.009 250);
+  --grid-line: #171a22;
 
-  /* Chart axis pills (solid high-contrast Console steps) */
-  --pill-bull-bg: oklch(19% 0.032 152);
-  --pill-warn-bg: oklch(21% 0.035 80);
-  --pill-bear-bg: oklch(20% 0.036 22);
-  --axis-label-ink: oklch(72% 0.012 250);
-  --grid-hairline: oklch(34% 0.01 250 / 0.42);
-  --bull-edge: oklch(76% 0.145 152 / 0.42);
-  --bull-edge-hi: oklch(76% 0.145 152 / 0.72);
-  --bull-tint: oklch(22% 0.034 152);
-  --bear-edge: oklch(71% 0.165 22 / 0.42);
-  --bear-edge-hi: oklch(71% 0.165 22 / 0.72);
-  --bear-tint: oklch(22% 0.038 22);
-  --ring-track: oklch(34% 0.01 250 / 0.55);
+  /* Chart axis pills */
+  --pill-bull-bg: #072118;
+  --pill-warn-bg: #261908;
+  --pill-bear-bg: #260b0e;
+  --axis-label-ink: #8c92a0;
+  --grid-hairline: rgba(140, 146, 160, 0.16);
+  --bull-edge: rgba(0, 208, 132, 0.44);
+  --bull-edge-hi: rgba(0, 208, 132, 0.88);
+  --bull-tint: #081812;
+  --bear-edge: rgba(255, 69, 82, 0.44);
+  --bear-edge-hi: rgba(255, 69, 82, 0.88);
+  --bear-tint: #1b0b0d;
+  --ring-track: rgba(140, 146, 160, 0.25);
 
-  /* Spacing & radii */
+  /* Razor-sharp Bloomberg Terminal radii (0px–2px precision edges) */
   --space-3xs: 2px;
   --space-2xs: 4px;
   --space-xs: 8px;
@@ -89,19 +91,18 @@
   --space-lg: 24px;
   --space-xl: 40px;
 
-  --radius-card: 8px;
-  --radius-control: 6px;
-  --radius-chip: 4px;
+  --radius-card: 2px;
+  --radius-control: 2px;
+  --radius-chip: 2px;
   --rule-hair: 1px;
 
-  /* Motion tokens (exponential ease-out, zero overshoot) */
+  /* Snappy institutional motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.64, 0, 0.78, 0);
-  --dur-micro: 120ms;
-  --dur-short: 180ms;
-  --dur-long: 280ms;
+  --dur-micro: 90ms;
+  --dur-short: 140ms;
+  --dur-long: 220ms;
 
-  /* Z-layers */
   --z-base: 1;
   --z-raised: 10;
   --z-sticky: 200;
@@ -113,56 +114,56 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* Console — Paper colourway (crisp warm daylight lab sheet) */
-  --color-paper: oklch(97.2% 0.005 85);
-  --color-paper-2: oklch(99.2% 0.003 85);
-  --color-paper-3: oklch(94.2% 0.007 85);
-  --color-paper-4: oklch(91.5% 0.008 85);
+  /* Daylight Financial Ledger (FactSet / FT broadsheet clarity) */
+  --color-paper: #f1efe9;
+  --color-paper-2: #ffffff;
+  --color-paper-3: #e7e4dc;
+  --color-paper-4: #dcd8ce;
 
-  --color-ink: oklch(19% 0.01 60);
-  --color-ink-2: oklch(34% 0.012 60);
-  --color-muted: oklch(45% 0.012 60);
+  --color-ink: #0f1115;
+  --color-ink-2: #2f333c;
+  --color-muted: #525764;
 
-  --color-rule: oklch(86% 0.008 80);
-  --color-rule-2: oklch(75% 0.01 80);
+  --color-rule: #cfc9bc;
+  --color-rule-2: #b1aa9a;
 
-  --color-accent: oklch(50% 0.14 68);
-  --color-accent-ink: oklch(98.5% 0.004 85);
-  --color-accent-soft: oklch(93% 0.04 75);
+  --color-accent: #b45309;         /* Deep Bloomberg Amber (>= 5.0:1 on white) */
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #fef3c7;
 
-  --color-cool: oklch(46% 0.15 252);
-  --color-cool-ink: oklch(98.5% 0.004 85);
-  --color-cool-soft: oklch(93% 0.035 252);
+  --color-cool: #0369a1;           /* Deep Financial Cyan-Blue (>= 5.8:1) */
+  --color-cool-ink: #ffffff;
+  --color-cool-soft: #e0f2fe;
 
-  --color-ok: oklch(45% 0.13 155);
-  --color-ok-ink: oklch(98.5% 0.004 85);
-  --color-ok-soft: oklch(93.5% 0.035 155);
+  --color-ok: #047857;             /* Deep Bull Green (>= 5.4:1) */
+  --color-ok-ink: #ffffff;
+  --color-ok-soft: #dcfce7;
 
-  --color-bad: oklch(47% 0.18 22);
-  --color-bad-ink: oklch(98.5% 0.004 85);
-  --color-bad-soft: oklch(94% 0.035 22);
+  --color-bad: #be123c;            /* Deep Bear Crimson (>= 6.2:1) */
+  --color-bad-ink: #ffffff;
+  --color-bad-soft: #ffe4e6;
 
-  --color-focus: oklch(48% 0.15 68);
-  --color-white: oklch(99% 0.003 85);
-  --color-scrim: oklch(18% 0.01 60 / 0.48);
-  --color-selection: oklch(50% 0.14 68 / 0.18);
+  --color-focus: #b45309;
+  --color-white: #ffffff;
+  --color-scrim: rgba(15, 17, 21, 0.55);
+  --color-selection: rgba(180, 83, 9, 0.22);
 
-  --profit-hi: oklch(36% 0.12 155);
-  --loss-hi: oklch(38% 0.16 22);
-  --grid-line: oklch(89% 0.007 80);
+  --profit-hi: #065f46;
+  --loss-hi: #9f1239;
+  --grid-line: #dfd9cc;
 
-  --pill-bull-bg: oklch(94% 0.035 155);
-  --pill-warn-bg: oklch(95% 0.04 75);
-  --pill-bear-bg: oklch(94.5% 0.035 22);
-  --axis-label-ink: oklch(42% 0.012 60);
-  --grid-hairline: oklch(72% 0.01 80 / 0.45);
-  --bull-edge: oklch(45% 0.13 155 / 0.45);
-  --bull-edge-hi: oklch(45% 0.13 155 / 0.78);
-  --bull-tint: oklch(95.5% 0.025 155);
-  --bear-edge: oklch(47% 0.18 22 / 0.45);
-  --bear-edge-hi: oklch(47% 0.18 22 / 0.78);
-  --bear-tint: oklch(96% 0.024 22);
-  --ring-track: oklch(78% 0.01 80 / 0.55);
+  --pill-bull-bg: #dcfce7;
+  --pill-warn-bg: #fef3c7;
+  --pill-bear-bg: #ffe4e6;
+  --axis-label-ink: #525764;
+  --grid-hairline: rgba(82, 87, 100, 0.20);
+  --bull-edge: rgba(4, 120, 87, 0.42);
+  --bull-edge-hi: rgba(4, 120, 87, 0.85);
+  --bull-tint: #f0fdf4;
+  --bear-edge: rgba(190, 18, 60, 0.42);
+  --bear-edge-hi: rgba(190, 18, 60, 0.85);
+  --bear-tint: #fff1f2;
+  --ring-track: rgba(82, 87, 100, 0.22);
 }
 
 @theme inline {
@@ -189,6 +190,13 @@
   --color-sink: var(--color-paper-3);
   --font-sans: var(--font-host-grotesk), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-atkinson-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Collapse Tailwind rounded-* utilities slightly so the entire app looks razor-sharp Bloomberg */
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
 }
 
 * {
@@ -215,16 +223,15 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: 1px solid var(--color-accent);
+  outline-offset: 0;
   transition: none;
 }
 
 a {
-  text-underline-offset: 3px;
+  text-underline-offset: 2px;
 }
 
-/* Crisp measured numerals — slashed zeroes for institutional precision */
 .font-mono,
 .measured {
   font-variant-numeric: tabular-nums slashed-zero;
@@ -234,34 +241,32 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-/* Active press feedback on every interactive control */
+/* Tactile key-press on Bloomberg controls */
 button:not(:disabled):active {
-  transform: scale(0.985);
+  transform: scale(0.98);
 }
 
-/* Clean flat Console stage (no radial glow blooms, pure graphite stepping) */
 .ob-stage-bg {
   background-color: var(--color-paper);
 }
 
-/* Thin precision scrollbars */
+/* Ultra-clean Bloomberg sharp scrollbars */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-rule-2) transparent;
 }
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--color-paper-3);
 }
 ::-webkit-scrollbar-thumb {
   background: var(--color-rule-2);
-  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-muted);
+  background: var(--color-accent);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -272,7 +277,7 @@ button:not(:disabled):active {
   scrollbar-width: none;
 }
 
-/* High-performance off-screen rendering for long strategy/table grids */
+/* High-performance off-screen list rendering */
 .cv-auto {
   content-visibility: auto;
   contain-intrinsic-size: 0 220px;
@@ -280,10 +285,10 @@ button:not(:disabled):active {
 
 .cv-row {
   content-visibility: auto;
-  contain-intrinsic-size: 0 38px;
+  contain-intrinsic-size: 0 36px;
 }
 
-/* Console hairline surfaces (zero wide drop-shadows, zero card-inside-card clutter) */
+/* Bloomberg flat bordered panel — zero fluff, pure data edge */
 .ob-card {
   background-color: var(--color-paper-2);
   border: 1px solid var(--color-rule);
@@ -291,32 +296,36 @@ button:not(:disabled):active {
 }
 
 .ob-card-hover {
-  transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
 }
 
 .ob-card-hover:hover {
-  border-color: var(--color-rule-2);
+  border-color: var(--color-accent);
   background-color: var(--color-paper-4);
 }
 
+/* Signature Bloomberg Command Header Bar */
 .ob-glass-bar {
   background-color: var(--color-paper-2);
-  border-bottom: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-rule-2);
 }
 
+/* Crisp Bloomberg amber-top-rule KPI cell */
 .ob-kpi-tile {
   background-color: var(--color-paper-3);
   border: 1px solid var(--color-rule);
-  border-radius: var(--radius-control);
-  padding: var(--space-xs) var(--space-sm);
+  border-top: 2px solid var(--color-rule-2);
+  border-radius: var(--radius-card);
+  padding: 6px 10px;
 }
 
-/* Hero Order-Block cards — crisp tinted graphite wells, hairline edges, zero glow */
+/* Bull / Bear Hero Setup Cards — sharp left indicator stripe + crisp dark tint */
 .ob-hero-card-bull {
   border-radius: var(--radius-card);
   background-color: var(--bull-tint);
   border: 1px solid var(--bull-edge);
-  transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+  border-left: 3px solid var(--color-ok);
+  transition: border-color var(--dur-micro) var(--ease-out);
 }
 
 .ob-hero-card-bull:hover {
@@ -327,14 +336,15 @@ button:not(:disabled):active {
   border-radius: var(--radius-card);
   background-color: var(--bear-tint);
   border: 1px solid var(--bear-edge);
-  transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+  border-left: 3px solid var(--color-bad);
+  transition: border-color var(--dur-micro) var(--ease-out);
 }
 
 .ob-hero-card-bear:hover {
   border-color: var(--bear-edge-hi);
 }
 
-/* Verified WCAG AA (>= 6.5:1) high-contrast signal badges */
+/* Guaranteed WCAG AA high-contrast Terminal Badges */
 .ob-badge-bull {
   background-color: var(--color-ok);
   color: var(--color-ok-ink);
@@ -352,13 +362,30 @@ button:not(:disabled):active {
   color: var(--color-accent-ink);
 }
 
-/* Precision Range Slider for Risk Meter */
+/* Sharp Bloomberg key-strip utility */
+.bbg-fkey {
+  border: 1px solid var(--color-rule);
+  background-color: var(--color-paper-3);
+  color: var(--color-ink-2);
+  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.bbg-fkey:hover {
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+}
+.bbg-fkey-active {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+/* Precision Range Slider */
 input[type="range"].risk-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 5px;
+  height: 4px;
   background: var(--color-rule-2);
-  border-radius: 999px;
+  border-radius: 0;
   outline: none;
   touch-action: pan-y;
 }
@@ -366,27 +393,27 @@ input[type="range"].risk-slider {
 input[type="range"].risk-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
+  width: 12px;
   height: 16px;
-  border-radius: 999px;
+  border-radius: 1px;
   background: var(--color-accent);
-  border: 2px solid var(--color-paper);
+  border: 1px solid var(--color-paper);
   cursor: pointer;
 }
 
 input[type="range"].risk-slider::-moz-range-thumb {
-  width: 16px;
+  width: 12px;
   height: 16px;
-  border-radius: 999px;
+  border-radius: 1px;
   background: var(--color-accent);
-  border: 2px solid var(--color-paper);
+  border: 1px solid var(--color-paper);
   cursor: pointer;
 }
 
-/* Crisp GPU-only keyframes */
+/* Snappy Terminal Keyframes */
 @keyframes ob-pulse-dot {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+  50% { opacity: 0.35; }
 }
 
 @keyframes ob-flow-dash {
@@ -395,11 +422,6 @@ input[type="range"].risk-slider::-moz-range-thumb {
 }
 
 @keyframes ob-inspector-in {
-  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.99); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-
-@keyframes ob-view-in {
   from { opacity: 0; transform: translate3d(0, 4px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
@@ -410,41 +432,34 @@ input[type="range"].risk-slider::-moz-range-thumb {
 }
 
 .animate-live-dot {
-  animation: ob-pulse-dot 2.4s var(--ease-out) infinite;
+  animation: ob-pulse-dot 1.8s steps(2, end) infinite;
 }
 
 .animate-flow-dash {
-  animation: ob-flow-dash 2.4s linear infinite;
+  animation: ob-flow-dash 2.2s linear infinite;
 }
 
 .animate-inspector-in {
   animation: ob-inspector-in var(--dur-short) var(--ease-out) forwards;
 }
 
-.animate-view-in {
-  animation: ob-view-in var(--dur-short) var(--ease-out) forwards;
-}
-
 .ob-skeleton {
   background: linear-gradient(90deg, var(--color-paper-2) 25%, var(--color-paper-4) 50%, var(--color-paper-2) 75%);
   background-size: 200% 100%;
-  animation: ob-shimmer 1.5s linear infinite;
+  animation: ob-shimmer 1.4s linear infinite;
   border-radius: var(--radius-card);
   border: 1px solid var(--color-rule);
 }
 
-/* Modal scrim (solid opacity, zero costly full-viewport blur lag) */
 .ob-scrim {
   background-color: var(--color-scrim);
 }
 
-/* Reduced-motion safety across every animation & transition */
 @media (prefers-reduced-motion: reduce) {
   .animate-flow-dash,
   .animate-live-dot,
   .ob-skeleton,
-  .animate-inspector-in,
-  .animate-view-in {
+  .animate-inspector-in {
     animation: none;
   }
   .animate-live-dot {
@@ -452,8 +467,5 @@ input[type="range"].risk-slider::-moz-range-thumb {
   }
   button:not(:disabled):active {
     transform: none;
-  }
-  * {
-    scroll-behavior: auto;
   }
 }

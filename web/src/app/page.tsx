@@ -65,35 +65,81 @@ type TimeframeKey = "5m" | "15m" | "1h" | "1d";
 
 const NAV_ITEMS: Array<{
   key: ViewKey;
+  fkey: string;
+  code: string;
   label: string;
   shortLabel: string;
-  group: "Desk" | "Broker hub" | "Risk & log";
+  group: "Desk" | "Markets" | "Risk & Log";
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { key: "TERM", label: "Order Block Terminal", shortLabel: "Terminal", group: "Desk", icon: LayoutGrid },
-  { key: "PICKS", label: "Best Setups Right Now", shortLabel: "Best Setups", group: "Desk", icon: Sparkles },
-  { key: "CH", label: "Full Chart & News", shortLabel: "Chart", group: "Desk", icon: CandlestickChart },
-  { key: "STRAT", label: `Strategy Vault (${TOTAL_STRATEGY_COUNT})`, shortLabel: `Vault (${TOTAL_STRATEGY_COUNT})`, group: "Desk", icon: BookMarked },
-  { key: "OPT", label: "Options Chain & Greeks", shortLabel: "Options Chain", group: "Broker hub", icon: Layers },
-  { key: "MF", label: "Mutual Funds & SIP", shortLabel: "Mutual Funds", group: "Broker hub", icon: PiggyBank },
-  { key: "HUB", label: "IPOs, Bonds & MCX/FX", shortLabel: "IPOs & Bonds", group: "Broker hub", icon: Landmark },
-  { key: "EDGE", label: "Edge Report & Lab", shortLabel: "Edge Lab", group: "Risk & log", icon: BarChart3 },
-  { key: "RSK", label: "Risk Meter & Sizing", shortLabel: "Risk & Size", group: "Risk & log", icon: ShieldCheck },
-  { key: "JRN", label: "Journal", shortLabel: "Journal", group: "Risk & log", icon: BookOpen },
-  { key: "SET", label: "Settings", shortLabel: "Settings", group: "Risk & log", icon: Settings },
+  { key: "TERM", fkey: "F1", code: "OBT", label: "Order Block Terminal", shortLabel: "OB Terminal", group: "Desk", icon: LayoutGrid },
+  { key: "PICKS", fkey: "F2", code: "PICK", label: "Best Setups Right Now", shortLabel: "Best Setups", group: "Desk", icon: Sparkles },
+  { key: "CH", fkey: "F3", code: "CH", label: "Full Chart & News", shortLabel: "Chart & News", group: "Desk", icon: CandlestickChart },
+  { key: "STRAT", fkey: "F4", code: "VLT", label: `Strategy Vault (${TOTAL_STRATEGY_COUNT})`, shortLabel: `Vault ${TOTAL_STRATEGY_COUNT}`, group: "Desk", icon: BookMarked },
+  { key: "OPT", fkey: "F5", code: "OPT", label: "Options Chain & Greeks", shortLabel: "Options Chain", group: "Markets", icon: Layers },
+  { key: "MF", fkey: "F6", code: "MF", label: "Mutual Funds & SIP", shortLabel: "Mutual Funds", group: "Markets", icon: PiggyBank },
+  { key: "HUB", fkey: "F7", code: "HUB", label: "IPOs, Bonds & MCX/FX", shortLabel: "IPOs / Bonds", group: "Markets", icon: Landmark },
+  { key: "EDGE", fkey: "F8", code: "EDGE", label: "Edge Report & Lab", shortLabel: "Edge Lab", group: "Risk & Log", icon: BarChart3 },
+  { key: "RSK", fkey: "F9", code: "RISK", label: "Risk Meter & Sizing", shortLabel: "Risk & Size", group: "Risk & Log", icon: ShieldCheck },
+  { key: "JRN", fkey: "F10", code: "JRN", label: "Journal", shortLabel: "Journal", group: "Risk & Log", icon: BookOpen },
+  { key: "SET", fkey: "F11", code: "SET", label: "Settings", shortLabel: "Settings", group: "Risk & Log", icon: Settings },
 ];
 
-const NAV_GROUPS: Array<"Desk" | "Broker hub" | "Risk & log"> = ["Desk", "Broker hub", "Risk & log"];
+const NAV_GROUPS: Array<"Desk" | "Markets" | "Risk & Log"> = ["Desk", "Markets", "Risk & Log"];
 
 const MODE_TABS: Array<{ key: TradingMode; label: string }> = [
-  { key: "all", label: "All Modes" },
-  { key: "intraday", label: "Intraday" },
-  { key: "interday", label: "Interday" },
-  { key: "longterm", label: "Long-Term" },
-  { key: "etf", label: "ETFs" },
-  { key: "options", label: "Options" },
-  { key: "crypto", label: "Crypto" },
+  { key: "all", label: "ALL" },
+  { key: "intraday", label: "INTRADAY" },
+  { key: "interday", label: "SWING" },
+  { key: "longterm", label: "LONG" },
+  { key: "etf", label: "ETF" },
+  { key: "options", label: "OPT" },
+  { key: "crypto", label: "CRYPTO" },
 ];
+
+const CMD_MAP: Record<string, ViewKey> = {
+  OBT: "TERM",
+  TERM: "TERM",
+  TERMINAL: "TERM",
+  HOME: "TERM",
+  PICK: "PICKS",
+  PICKS: "PICKS",
+  SETUPS: "PICKS",
+  CH: "CH",
+  CHART: "CH",
+  GP: "CH",
+  VLT: "STRAT",
+  VAULT: "STRAT",
+  STRAT: "STRAT",
+  STRATS: "STRAT",
+  OPT: "OPT",
+  OPTION: "OPT",
+  OPTIONS: "OPT",
+  OMON: "OPT",
+  MF: "MF",
+  FUND: "MF",
+  FUNDS: "MF",
+  SIP: "MF",
+  HUB: "HUB",
+  IPO: "HUB",
+  BOND: "HUB",
+  BONDS: "HUB",
+  MCX: "HUB",
+  FX: "HUB",
+  EDGE: "EDGE",
+  BT: "EDGE",
+  BACKTEST: "EDGE",
+  RISK: "RSK",
+  RSK: "RSK",
+  SIZE: "RSK",
+  PORT: "RSK",
+  JRN: "JRN",
+  JOURNAL: "JRN",
+  LOG: "JRN",
+  SET: "SET",
+  DOCTOR: "SET",
+  SETTINGS: "SET",
+};
 
 export default function BlockdeskApp() {
   const [view, setView] = useState<ViewKey>("TERM");
@@ -107,6 +153,7 @@ export default function BlockdeskApp() {
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   const [universe, setUniverse] = useState<UniversePayload | null>(null);
+  const allRowsRef = useRef<UniversePayload["rows"]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [activeSymbol, setActiveSymbol] = useState("NSE:RELIANCE");
   const [timeframe, setTimeframe] = useState<TimeframeKey>("5m");
@@ -133,6 +180,71 @@ export default function BlockdeskApp() {
   const [chartModalItem, setChartModalItem] = useState<ScoredStrategy | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const pendingGoRef = useRef(false);
+
+  const handleCommandSubmit = useCallback(
+    (raw: string) => {
+      const cleaned = raw.trim().toUpperCase().replace(/\s*<GO>$/, "").replace(/\s+GO$/, "");
+      if (!cleaned) return;
+      if (cleaned === "TICKET" || cleaned === "ORD") {
+        setTicketOpen(true);
+        setSearch("");
+        return;
+      }
+      if (cleaned === "WATCH" || cleaned === "WL" || cleaned === "ALERTS") {
+        setWatchDrawerOpen(true);
+        setSearch("");
+        return;
+      }
+      if (cleaned === "HELP" || cleaned === "KEYS") {
+        setShortcutsOpen(true);
+        setSearch("");
+        return;
+      }
+      if (cleaned === "LIGHT") {
+        setTheme("light");
+        setSearch("");
+        return;
+      }
+      if (cleaned === "DARK") {
+        setTheme("dark");
+        setSearch("");
+        return;
+      }
+      if (CMD_MAP[cleaned]) {
+        setView(CMD_MAP[cleaned]);
+        setSearch("");
+        return;
+      }
+      // Try exact or partial match across cached full universe + current rows
+      const pool = [...allRowsRef.current, ...(universe?.rows ?? [])];
+      const exact = pool.find((r) => r.symbol.toUpperCase() === cleaned || r.ticker.toUpperCase() === cleaned);
+      const partial = exact ?? pool.find((r) => r.ticker.toUpperCase().includes(cleaned) || r.symbol.toUpperCase().includes(cleaned));
+      if (partial) {
+        setActiveSymbol(partial.symbol);
+        setView("CH");
+        setSearch("");
+        setNotice(`Loaded ${partial.symbol} <GO> chart`);
+        setTimeout(() => setNotice((prev) => (prev === `Loaded ${partial.symbol} <GO> chart` ? null : prev)), 2200);
+        return;
+      }
+      // Direct ticker jump (e.g. NSE:RELIANCE, US:NVDA, BTCUSDT, or plain symbol)
+      if (/^[A-Z0-9:._-]{2,20}$/.test(cleaned)) {
+        const directSym = cleaned.includes(":")
+          ? cleaned
+          : cleaned.endsWith("USDT")
+          ? `CRYPTO:${cleaned}`
+          : `NSE:${cleaned}`;
+        setActiveSymbol(directSym);
+        setView("CH");
+        setSearch("");
+        setNotice(`Loaded ${directSym} <GO> chart`);
+        setTimeout(() => setNotice((prev) => (prev === `Loaded ${directSym} <GO> chart` ? null : prev)), 2200);
+        return;
+      }
+      setNotice(`No mnemonic or ticker matched "${cleaned}". Try OBT, PICK, CH, OPT, MF, RISK, or RELIANCE.`);
+    },
+    [universe]
+  );
 
   // Hydrate persisted preferences, watchlist & alerts on mount
   useEffect(() => {
@@ -204,7 +316,6 @@ export default function BlockdeskApp() {
     });
   }, []);
 
-  // Evaluate live price alerts whenever universe refreshes
   useEffect(() => {
     if (!universe?.rows || alerts.length === 0) return;
     const bySym = new Map(universe.rows.map((r) => [r.symbol, r]));
@@ -217,7 +328,7 @@ export default function BlockdeskApp() {
       const hit = a.condition === "above" ? row.ltp >= a.targetPrice : row.ltp <= a.targetPrice;
       if (hit) {
         changed = true;
-        const msg = `Alert hit: ${a.symbol} ${a.condition === "above" ? "≥" : "≤"} ${a.targetPrice} (LTP ${row.ltp})`;
+        const msg = `ALERT HIT: ${a.symbol} ${a.condition === "above" ? "≥" : "≤"} ${a.targetPrice} (LTP ${row.ltp})`;
         firedMessages.push(msg);
         if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
           new Notification("blockdesk Price Alert", { body: msg });
@@ -335,7 +446,13 @@ export default function BlockdeskApp() {
         });
         if (force) params.set("refresh", "1");
         const res = await fetch(`${API}/api/universe?${params.toString()}`);
-        if (res.ok) setUniverse(await res.json());
+        if (res.ok) {
+          const payload: UniversePayload = await res.json();
+          setUniverse(payload);
+          if (!search.trim() && sector === "all" && sideFilter === "all" && market === "all") {
+            allRowsRef.current = payload.rows;
+          }
+        }
       } finally {
         if (force) setRefreshing(false);
       }
@@ -388,7 +505,7 @@ export default function BlockdeskApp() {
       body: JSON.stringify({ action: "freeze", reason: "web_kill_button" }),
     });
     if (res.ok) {
-      setNotice("Emergency freeze activated. Circuit breaker tripped.");
+      setNotice("EMERGENCY FREEZE ACTIVATED. Circuit breaker tripped.");
       setKillConfirm(false);
     }
   };
@@ -398,36 +515,38 @@ export default function BlockdeskApp() {
   const stopDist = lastCandle ? (lastCandle.close * stopPct) / 100 : 0;
   const suggestedQty = stopDist > 0 ? Math.floor(maxRiskAmt / stopDist) : 0;
   const triggeredAlertsCount = alerts.filter((a) => a.triggered).length;
+  const activeNav = NAV_ITEMS.find((n) => n.key === view);
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex h-dvh w-full overflow-hidden bg-canvas text-fg">
-        {/* Desktop & Tablet Navigation Rail (Console hairline step, layoutId sliding indicator) */}
+        {/* Authentic Bloomberg Left Function Rail */}
         <nav
           aria-label="Primary navigation"
-          className="hidden w-14 shrink-0 flex-col justify-between border-r border-border-subtle bg-surface px-1.5 py-3 md:flex xl:w-[204px] xl:px-2.5"
+          className="hidden w-14 shrink-0 flex-col justify-between border-r border-border-input bg-surface px-1 py-2 md:flex xl:w-[196px] xl:px-1.5"
         >
-          <div className="flex flex-col gap-1 overflow-y-auto no-scrollbar">
+          <div className="no-scrollbar flex flex-col gap-0.5 overflow-y-auto">
+            {/* Bloomberg Brand Banner */}
             <button
               type="button"
               onClick={() => setView("TERM")}
               title="blockdesk Home"
               aria-label="blockdesk Home"
-              className="mb-3 flex h-9 items-center justify-center gap-2.5 rounded-md border border-border-input bg-sink px-2 transition-colors hover:border-accent/60 xl:justify-start"
+              className="mb-2 flex h-9 items-center justify-center gap-2 rounded-[2px] border border-accent bg-accent px-2 text-accent-ink transition-opacity hover:opacity-90 xl:justify-start"
             >
-              <Activity className="h-4 w-4 shrink-0 text-accent" />
+              <Activity className="h-4 w-4 shrink-0" />
               <div className="hidden min-w-0 text-left xl:block">
-                <div className="text-[13px] font-semibold leading-tight tracking-tight text-fg">blockdesk</div>
-                <div className="text-[10.5px] leading-tight text-fg-muted">Paper mode</div>
+                <div className="font-mono text-[12px] font-bold leading-none tracking-tight">BLOCKDESK</div>
+                <div className="font-mono text-[9px] font-semibold leading-tight opacity-85">TERMINAL &lt;GO&gt;</div>
               </div>
             </button>
 
             {NAV_GROUPS.map((groupName) => (
-              <div key={groupName} className="flex flex-col gap-0.5 pt-2 first:pt-0">
-                <div className="hidden px-2.5 pb-1 text-[11px] font-medium text-fg-muted xl:block">
+              <div key={groupName} className="flex flex-col gap-0.5 border-t border-border-subtle pt-1.5 first:border-t-0 first:pt-0">
+                <div className="hidden px-2 pb-0.5 font-mono text-[9.5px] font-semibold text-accent/80 xl:block">
                   {groupName}
                 </div>
-                {NAV_ITEMS.filter((n) => n.group === groupName).map(({ key, label, shortLabel, icon: Icon }) => {
+                {NAV_ITEMS.filter((n) => n.group === groupName).map(({ key, fkey, code, label, shortLabel, icon: Icon }) => {
                   const active = view === key;
                   return (
                     <button
@@ -437,26 +556,28 @@ export default function BlockdeskApp() {
                       title={label}
                       aria-label={label}
                       aria-current={active ? "page" : undefined}
-                      className={`group relative flex h-8 items-center justify-center gap-2.5 rounded-md px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors xl:justify-start ${
-                        active ? "text-fg" : "text-fg-muted hover:bg-elevated/50 hover:text-fg-secondary"
+                      className={`group relative flex h-7 items-center justify-center gap-2 rounded-[2px] px-1.5 text-[11.5px] font-medium whitespace-nowrap transition-colors xl:justify-between ${
+                        active ? "text-accent-ink" : "text-fg-secondary hover:bg-elevated hover:text-fg"
                       }`}
                     >
                       {active && (
                         <motion.span
                           layoutId="sidebar-active-bg"
-                          transition={{ duration: 0.18, ease: EXPO_OUT }}
-                          className="absolute inset-0 rounded-md border border-border-input bg-elevated"
+                          transition={{ duration: 0.14, ease: EXPO_OUT }}
+                          className="absolute inset-0 rounded-[2px] bg-accent"
                         />
                       )}
-                      {active && (
-                        <motion.span
-                          layoutId="sidebar-active-bar"
-                          transition={{ duration: 0.18, ease: EXPO_OUT }}
-                          className="absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-full bg-accent"
-                        />
-                      )}
-                      <Icon className={`relative z-10 h-4 w-4 shrink-0 ${active ? "text-accent" : "group-hover:text-fg"}`} />
-                      <span className="relative z-10 hidden truncate xl:inline">{shortLabel}</span>
+                      <span className="relative z-10 flex min-w-0 items-center gap-2">
+                        <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? "text-accent-ink" : "text-buy group-hover:text-accent"}`} />
+                        <span className="hidden truncate xl:inline">{shortLabel}</span>
+                      </span>
+                      <span
+                        className={`relative z-10 hidden shrink-0 font-mono text-[9px] xl:inline ${
+                          active ? "font-bold text-accent-ink" : "text-fg-muted"
+                        }`}
+                      >
+                        {fkey} {code}
+                      </span>
                     </button>
                   );
                 })}
@@ -464,42 +585,42 @@ export default function BlockdeskApp() {
             ))}
           </div>
 
-          <div className="flex flex-col items-center gap-2 border-t border-border-subtle pt-3 xl:items-stretch">
-            <div className="flex items-center justify-center gap-2 px-1 xl:justify-start">
+          <div className="flex flex-col items-center gap-1.5 border-t border-border-subtle pt-2 xl:items-stretch">
+            <div className="flex items-center justify-center gap-1.5 px-1 font-mono text-[10px] xl:justify-start">
               <span
-                className={`animate-live-dot h-2 w-2 shrink-0 rounded-full ${
-                  universe?.source === "LIVE" ? "bg-profit" : "bg-warning"
+                className={`animate-live-dot h-2 w-2 shrink-0 rounded-[1px] ${
+                  universe?.source === "LIVE" ? "bg-profit" : "bg-accent"
                 }`}
                 title={universe?.sourceNote ?? "Feed status"}
               />
-              <span className="hidden text-[11px] font-medium text-fg-secondary xl:inline">
-                {universe?.source === "LIVE" ? `${universe.liveCount} live feeds` : "Demo fallback"}
+              <span className="hidden truncate text-fg-secondary xl:inline">
+                {universe?.source === "LIVE" ? `${universe.liveCount} LIVE FEEDS` : "DEMO FALLBACK"}
               </span>
             </div>
-            <div className="grid grid-cols-1 gap-1 rounded-md border border-border-subtle bg-sink p-0.5 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-0.5 rounded-[2px] border border-border-input bg-sink p-0.5 xl:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setTheme("light")}
                 title="Light Theme"
                 aria-label="Light theme"
-                className={`flex h-7 items-center justify-center gap-1 rounded-[4px] text-[11px] font-medium transition-colors ${
-                  theme === "light" ? "border border-border-input bg-elevated text-fg" : "text-fg-muted hover:text-fg"
+                className={`flex h-6 items-center justify-center gap-1 rounded-[1px] font-mono text-[10px] font-semibold transition-colors ${
+                  theme === "light" ? "bg-accent text-accent-ink" : "text-fg-muted hover:text-fg"
                 }`}
               >
-                <Sun className="h-3.5 w-3.5" />
-                <span className="hidden xl:inline">Light</span>
+                <Sun className="h-3 w-3" />
+                <span className="hidden xl:inline">DAY</span>
               </button>
               <button
                 type="button"
                 onClick={() => setTheme("dark")}
                 title="Dark Theme"
                 aria-label="Dark theme"
-                className={`flex h-7 items-center justify-center gap-1 rounded-[4px] text-[11px] font-medium transition-colors ${
-                  theme === "dark" ? "border border-border-input bg-elevated text-fg" : "text-fg-muted hover:text-fg"
+                className={`flex h-6 items-center justify-center gap-1 rounded-[1px] font-mono text-[10px] font-semibold transition-colors ${
+                  theme === "dark" ? "bg-accent text-accent-ink" : "text-fg-muted hover:text-fg"
                 }`}
               >
-                <Moon className="h-3.5 w-3.5" />
-                <span className="hidden xl:inline">Dark</span>
+                <Moon className="h-3 w-3" />
+                <span className="hidden xl:inline">CRT</span>
               </button>
             </div>
           </div>
@@ -513,7 +634,7 @@ export default function BlockdeskApp() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.16, ease: EXPO_OUT }}
+                transition={{ duration: 0.14, ease: EXPO_OUT }}
                 onClick={() => setMobileMenuOpen(false)}
                 className="ob-scrim fixed inset-0"
               />
@@ -521,36 +642,37 @@ export default function BlockdeskApp() {
                 initial={{ x: "-100%" }}
                 animate={{ x: 0 }}
                 exit={{ x: "-100%" }}
-                transition={{ duration: 0.22, ease: EXPO_OUT }}
-                className="relative z-10 flex h-full w-64 max-w-[82vw] flex-col justify-between border-r border-border-input bg-surface p-3"
+                transition={{ duration: 0.18, ease: EXPO_OUT }}
+                className="relative z-10 flex h-full w-64 max-w-[82vw] flex-col justify-between border-r border-accent/60 bg-surface p-2.5"
               >
                 <div className="overflow-y-auto">
-                  <div className="mb-3 flex items-center justify-between border-b border-border-subtle pb-3">
+                  <div className="mb-2.5 flex items-center justify-between border-b border-border-subtle pb-2.5">
                     <div className="flex items-center gap-2">
-                      <Activity className="h-4 w-4 text-accent" />
+                      <span className="ob-badge-accent rounded-[2px] px-1.5 py-0.5 font-mono text-[11px] font-bold">
+                        BLD
+                      </span>
                       <div>
-                        <div className="text-sm font-semibold text-fg">blockdesk</div>
-                        <div className="text-[11px] text-fg-muted">Paper mode</div>
+                        <div className="font-mono text-xs font-bold text-fg">BLOCKDESK &lt;GO&gt;</div>
+                        <div className="font-mono text-[9.5px] text-accent">PAPER MODE</div>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setMobileMenuOpen(false)}
                       aria-label="Close navigation menu"
-                      className="flex h-8 w-8 items-center justify-center rounded-md border border-border-subtle text-fg-muted hover:text-fg"
+                      className="flex h-7 w-7 items-center justify-center rounded-[2px] border border-border-input text-fg-muted hover:text-fg"
                     >
                       <X className="h-4 w-4" />
                     </button>
                   </div>
 
-                  {/* Mobile market filter */}
-                  <div className="mb-3 grid grid-cols-4 gap-1 rounded-md border border-border-subtle bg-sink p-1">
+                  <div className="mb-2.5 grid grid-cols-4 gap-0.5 rounded-[2px] border border-border-input bg-sink p-0.5">
                     {(
                       [
-                        ["all", "All"],
+                        ["all", "ALL"],
                         ["india", "IN"],
                         ["us", "US"],
-                        ["crypto", "Cr"],
+                        ["crypto", "CR"],
                       ] as const
                     ).map(([m, lbl]) => (
                       <button
@@ -560,8 +682,8 @@ export default function BlockdeskApp() {
                           setMarket(m);
                           setSector("all");
                         }}
-                        className={`rounded-[4px] py-1.5 text-[11px] font-medium transition-colors ${
-                          market === m ? "border border-border-input bg-elevated text-fg" : "text-fg-muted"
+                        className={`rounded-[1px] py-1 font-mono text-[10.5px] font-semibold transition-colors ${
+                          market === m ? "bg-accent text-accent-ink" : "text-fg-muted"
                         }`}
                       >
                         {lbl}
@@ -571,8 +693,8 @@ export default function BlockdeskApp() {
 
                   {NAV_GROUPS.map((groupName) => (
                     <div key={groupName} className="mb-2 flex flex-col gap-0.5">
-                      <div className="px-2 pb-1 pt-1 text-[11px] font-medium text-fg-muted">{groupName}</div>
-                      {NAV_ITEMS.filter((n) => n.group === groupName).map(({ key, shortLabel, icon: Icon }) => {
+                      <div className="px-1.5 pb-0.5 font-mono text-[10px] font-semibold text-accent/85">{groupName}</div>
+                      {NAV_ITEMS.filter((n) => n.group === groupName).map(({ key, fkey, code, shortLabel, icon: Icon }) => {
                         const active = view === key;
                         return (
                           <button
@@ -582,14 +704,19 @@ export default function BlockdeskApp() {
                               setView(key);
                               setMobileMenuOpen(false);
                             }}
-                            className={`flex h-10 items-center gap-2.5 rounded-md border px-2.5 text-[13px] font-medium transition-colors ${
+                            className={`flex h-9 items-center justify-between rounded-[2px] border px-2 text-xs font-medium transition-colors ${
                               active
-                                ? "border-border-input bg-elevated text-fg"
-                                : "border-transparent text-fg-secondary hover:bg-elevated/50"
+                                ? "border-accent bg-accent text-accent-ink"
+                                : "border-transparent text-fg-secondary hover:bg-elevated"
                             }`}
                           >
-                            <Icon className={`h-4 w-4 shrink-0 ${active ? "text-accent" : "text-fg-muted"}`} />
-                            <span>{shortLabel}</span>
+                            <span className="flex items-center gap-2">
+                              <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? "text-accent-ink" : "text-buy"}`} />
+                              <span>{shortLabel}</span>
+                            </span>
+                            <span className={`font-mono text-[9.5px] ${active ? "font-bold text-accent-ink" : "text-fg-muted"}`}>
+                              {fkey} {code}
+                            </span>
                           </button>
                         );
                       })}
@@ -597,35 +724,35 @@ export default function BlockdeskApp() {
                   ))}
                 </div>
 
-                <div className="flex flex-col gap-2 border-t border-border-subtle pt-3">
+                <div className="flex flex-col gap-1.5 border-t border-border-subtle pt-2.5">
                   <button
                     type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
                       setTicketOpen(true);
                     }}
-                    className="h-9 rounded-md border border-accent bg-accent text-xs font-semibold text-accent-ink"
+                    className="ob-badge-accent h-8 rounded-[2px] font-mono text-[11px] font-bold"
                   >
-                    Open Paper Ticket
+                    TICKET &lt;GO&gt;
                   </button>
-                  <div className="grid grid-cols-2 gap-1 rounded-md border border-border-subtle bg-sink p-0.5">
+                  <div className="grid grid-cols-2 gap-0.5 rounded-[2px] border border-border-input bg-sink p-0.5">
                     <button
                       type="button"
                       onClick={() => setTheme("light")}
-                      className={`flex h-8 items-center justify-center gap-1 rounded-[4px] text-xs font-medium ${
-                        theme === "light" ? "bg-elevated text-fg" : "text-fg-muted"
+                      className={`flex h-7 items-center justify-center gap-1 rounded-[1px] font-mono text-[10.5px] font-semibold ${
+                        theme === "light" ? "bg-accent text-accent-ink" : "text-fg-muted"
                       }`}
                     >
-                      <Sun className="h-3.5 w-3.5" /> Light
+                      <Sun className="h-3 w-3" /> DAY
                     </button>
                     <button
                       type="button"
                       onClick={() => setTheme("dark")}
-                      className={`flex h-8 items-center justify-center gap-1 rounded-[4px] text-xs font-medium ${
-                        theme === "dark" ? "bg-elevated text-fg" : "text-fg-muted"
+                      className={`flex h-7 items-center justify-center gap-1 rounded-[1px] font-mono text-[10.5px] font-semibold ${
+                        theme === "dark" ? "bg-accent text-accent-ink" : "text-fg-muted"
                       }`}
                     >
-                      <Moon className="h-3.5 w-3.5" /> Dark
+                      <Moon className="h-3 w-3" /> CRT
                     </button>
                   </div>
                 </div>
@@ -639,6 +766,7 @@ export default function BlockdeskApp() {
           <TopBar
             search={search}
             onSearchChange={setSearch}
+            onCommandSubmit={handleCommandSubmit}
             searchRef={searchRef}
             market={market}
             onMarketChange={(m) => {
@@ -665,32 +793,56 @@ export default function BlockdeskApp() {
             onTriggerKill={triggerKill}
           />
 
-          {/* Fail-closed banner when upstream live feed falls back to demo/sample data */}
+          {/* Signature Bloomberg Function Key Bar (F1-F11) */}
+          <div className="no-scrollbar flex h-7 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-input bg-elevated px-2">
+            <div className="flex shrink-0 items-center gap-1">
+              {NAV_ITEMS.map((item) => {
+                const active = view === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setView(item.key)}
+                    className={`flex h-5 shrink-0 items-center gap-1 rounded-[1px] px-1.5 font-mono text-[10px] font-semibold whitespace-nowrap ${
+                      active ? "bbg-fkey-active" : "bbg-fkey"
+                    }`}
+                  >
+                    <span className={active ? "opacity-80" : "text-accent"}>{item.fkey}</span>
+                    <span>{item.code}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="hidden shrink-0 items-center gap-2 font-mono text-[10px] whitespace-nowrap 2xl:flex">
+              <span className="text-fg-muted">ACTIVE:</span>
+              <span className="font-semibold text-buy">{activeSymbol}</span>
+              <span className="text-border-input">|</span>
+              <span className="font-semibold text-accent">{activeNav?.code} &lt;GO&gt;</span>
+            </div>
+          </div>
+
+          {/* Fail-closed banner when upstream live feed falls back to sample data */}
           {universe?.source === "SAMPLE" && (
             <div
               role="alert"
-              className="flex items-center justify-between gap-2 border-b border-warning/40 bg-warning/10 px-3 py-1.5 text-[11.5px] font-medium text-warning sm:px-4"
+              className="flex items-center justify-between gap-2 border-b border-accent/60 bg-accent/12 px-3 py-1 font-mono text-[10.5px] font-semibold text-accent"
             >
-              <span>Demo and research-only feed active. Live quotes unreachable; do not treat prices as executable.</span>
+              <span>DEMO / RESEARCH-ONLY FEED ACTIVE. Live quotes unreachable; do not treat prices as executable.</span>
               <button type="button" onClick={() => loadUniverse(true)} className="shrink-0 whitespace-nowrap underline">
-                Retry live
+                RETRY LIVE
               </button>
             </div>
           )}
 
-          {/* Global Index Tape — crisp horizontal ledger */}
+          {/* Global Security Ticker Tape */}
           {universe?.indices && universe.indices.length > 0 && (
-            <div className="no-scrollbar flex h-7 shrink-0 items-center divide-x divide-border-subtle overflow-x-auto border-b border-border-subtle bg-sink px-2 sm:px-4">
+            <div className="no-scrollbar flex h-6 shrink-0 items-center divide-x divide-border-subtle overflow-x-auto border-b border-border-subtle bg-sink px-1 sm:px-2">
               {universe.indices.map((idx) => (
-                <div key={idx.symbol} className="flex shrink-0 items-center gap-2 px-3 first:pl-1">
-                  <span className="text-[11px] font-medium text-fg-muted">{idx.label}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-fg">{fmtPx(idx.price, "")}</span>
-                  <span
-                    className={`font-mono text-[11px] font-medium tabular-nums ${
-                      idx.chgPct >= 0 ? "text-profit" : "text-loss"
-                    }`}
-                  >
-                    {idx.chgPct >= 0 ? "+" : ""}
+                <div key={idx.symbol} className="flex shrink-0 items-center gap-2 px-2.5 font-mono text-[10.5px] tabular-nums">
+                  <span className="font-semibold text-accent">{idx.label}</span>
+                  <span className="text-fg">{fmtPx(idx.price, "")}</span>
+                  <span className={`font-semibold ${idx.chgPct >= 0 ? "text-profit" : "text-loss"}`}>
+                    {idx.chgPct >= 0 ? "▲" : "▼"} {idx.chgPct >= 0 ? "+" : ""}
                     {idx.chgPct.toFixed(2)}%
                   </span>
                 </div>
@@ -702,20 +854,20 @@ export default function BlockdeskApp() {
             <div
               role="status"
               aria-live="polite"
-              className="flex items-center justify-between border-b border-destructive/40 bg-destructive/15 px-4 py-1.5 text-xs font-medium text-destructive"
+              className="flex items-center justify-between border-b border-accent/60 bg-accent/15 px-3 py-1 font-mono text-[11px] font-semibold text-accent"
             >
               <span>{notice}</span>
               <button type="button" onClick={() => setNotice(null)} className="underline">
-                Dismiss
+                DISMISS
               </button>
             </div>
           )}
 
-          {/* Mode Switcher Bar with layoutId sliding indicator */}
-          <div className="no-scrollbar flex h-10 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface px-2.5 sm:px-4">
+          {/* Mode Selector Bar */}
+          <div className="no-scrollbar flex h-8 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-input bg-surface px-2 sm:px-3">
             <div className="flex shrink-0 items-center gap-1">
-              <span className="mr-1.5 shrink-0 whitespace-nowrap text-[11.5px] font-medium text-fg-muted">
-                Mode
+              <span className="mr-1 shrink-0 whitespace-nowrap font-mono text-[10px] font-semibold text-fg-muted">
+                MODE:
               </span>
               {MODE_TABS.map((t) => {
                 const active = mode === t.key;
@@ -729,15 +881,15 @@ export default function BlockdeskApp() {
                       setMode(t.key);
                       setSector("all");
                     }}
-                    className={`relative shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
-                      active ? "text-accent" : "text-fg-muted hover:bg-elevated/50 hover:text-fg"
+                    className={`relative shrink-0 whitespace-nowrap rounded-[1px] px-2 py-0.5 font-mono text-[10px] font-semibold transition-colors ${
+                      active ? "text-accent-ink" : "text-fg-muted hover:bg-elevated hover:text-fg"
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="mode-strip-active"
-                        transition={{ duration: 0.18, ease: EXPO_OUT }}
-                        className="absolute inset-0 rounded-md border border-accent/45 bg-accent/12"
+                        transition={{ duration: 0.14, ease: EXPO_OUT }}
+                        className="absolute inset-0 rounded-[1px] bg-accent"
                       />
                     )}
                     <span className="relative z-10">{t.label}</span>
@@ -745,41 +897,41 @@ export default function BlockdeskApp() {
                 );
               })}
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => setView("PICKS")}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[1px] border px-2 py-0.5 font-mono text-[10px] font-semibold transition-colors ${
                   view === "PICKS"
-                    ? "border-profit/60 bg-profit/15 text-profit"
-                    : "border-border-subtle bg-sink text-fg-secondary hover:border-profit/50 hover:text-profit"
+                    ? "border-profit bg-profit/15 text-profit"
+                    : "border-border-input bg-sink text-fg-secondary hover:border-profit hover:text-profit"
                 }`}
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                Best Setups Now
+                <Sparkles className="h-3 w-3" />
+                PICK &lt;GO&gt;
               </button>
               <button
                 type="button"
                 onClick={() => setView("STRAT")}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[1px] border px-2 py-0.5 font-mono text-[10px] font-semibold transition-colors ${
                   view === "STRAT"
-                    ? "border-buy/60 bg-buy/15 text-buy"
-                    : "border-border-subtle bg-sink text-fg-secondary hover:border-buy/50 hover:text-buy"
+                    ? "border-buy bg-buy/15 text-buy"
+                    : "border-border-input bg-sink text-fg-secondary hover:border-buy hover:text-buy"
                 }`}
               >
-                <BookMarked className="h-3.5 w-3.5" />
-                Vault ({TOTAL_STRATEGY_COUNT})
+                <BookMarked className="h-3 w-3" />
+                VAULT {TOTAL_STRATEGY_COUNT}
               </button>
             </div>
           </div>
 
-          {/* Active View Content — instant mount + GPU opacity/y glide */}
+          {/* Active View Content */}
           <main className="flex min-h-0 flex-1 overflow-hidden">
             <motion.div
               key={view}
-              initial={{ opacity: 0.72, y: 4 }}
+              initial={{ opacity: 0.8, y: 2 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.16, ease: EXPO_OUT }}
+              transition={{ duration: 0.12, ease: EXPO_OUT }}
               className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
             >
               <ErrorBoundary>
@@ -833,13 +985,13 @@ export default function BlockdeskApp() {
                 {view === "CH" && (
                   <div className="flex min-w-0 flex-1 overflow-hidden">
                     <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                      <div className="no-scrollbar flex min-h-11 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-subtle bg-surface px-3 py-1.5">
-                        <div className="flex shrink-0 items-center gap-2">
+                      <div className="no-scrollbar flex min-h-9 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border-input bg-surface px-2.5 py-1">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           <select
                             aria-label="Switch chart symbol"
                             value={activeSymbol}
                             onChange={(e) => setActiveSymbol(e.target.value)}
-                            className="h-8 rounded-md border border-border-input bg-sink px-2.5 font-mono text-xs font-medium text-fg"
+                            className="h-7 rounded-[2px] border border-accent/60 bg-sink px-2 font-mono text-[11px] font-semibold text-accent"
                           >
                             {Array.from(new Set([activeSymbol, ...(universe?.rows ?? []).slice(0, 60).map((r) => r.symbol)])).map((sym) => (
                               <option key={sym} value={sym}>
@@ -852,17 +1004,16 @@ export default function BlockdeskApp() {
                             onClick={() => toggleWatch(activeSymbol)}
                             aria-label={watchlist.includes(activeSymbol) ? "Remove from watchlist" : "Add to watchlist"}
                             title={watchlist.includes(activeSymbol) ? "Remove from watchlist" : "Star to watchlist"}
-                            className={`flex h-8 w-8 items-center justify-center rounded-md border transition-colors ${
+                            className={`flex h-7 w-7 items-center justify-center rounded-[2px] border transition-colors ${
                               watchlist.includes(activeSymbol)
-                                ? "border-accent/60 bg-accent/15 text-accent"
-                                : "border-border-subtle bg-sink text-fg-muted hover:text-accent"
+                                ? "border-accent bg-accent/15 text-accent"
+                                : "border-border-input bg-sink text-fg-muted hover:text-accent"
                             }`}
                           >
                             <Star className={`h-3.5 w-3.5 ${watchlist.includes(activeSymbol) ? "fill-accent" : ""}`} />
                           </button>
 
-                          {/* Segmented Timeframe Switcher with layoutId */}
-                          <div className="flex items-center gap-0.5 rounded-md border border-border-subtle bg-sink p-0.5">
+                          <div className="flex items-center gap-0.5 rounded-[2px] border border-border-input bg-sink p-0.5">
                             {(["5m", "15m", "1h", "1d"] as TimeframeKey[]).map((tf) => {
                               const active = timeframe === tf;
                               return (
@@ -870,15 +1021,15 @@ export default function BlockdeskApp() {
                                   key={tf}
                                   type="button"
                                   onClick={() => setTimeframe(tf)}
-                                  className={`relative rounded-[4px] px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
-                                    active ? "text-accent" : "text-fg-muted hover:text-fg"
+                                  className={`relative rounded-[1px] px-2 py-0.5 font-mono text-[10.5px] font-semibold whitespace-nowrap transition-colors ${
+                                    active ? "text-accent-ink" : "text-fg-muted hover:text-fg"
                                   }`}
                                 >
                                   {active && (
                                     <motion.span
                                       layoutId="chart-tf-pill"
-                                      transition={{ duration: 0.16, ease: EXPO_OUT }}
-                                      className="absolute inset-0 rounded-[4px] border border-border-input bg-elevated"
+                                      transition={{ duration: 0.14, ease: EXPO_OUT }}
+                                      className="absolute inset-0 rounded-[1px] bg-accent"
                                     />
                                   )}
                                   <span className="relative z-10">{tf}</span>
@@ -886,25 +1037,25 @@ export default function BlockdeskApp() {
                               );
                             })}
                           </div>
-                          <span className="hidden rounded-[4px] border border-border-subtle bg-sink px-2 py-0.5 text-[11px] font-medium text-fg-muted sm:inline">
-                            {chart?.data_source_tier ?? "Loading"}
+                          <span className="hidden rounded-[2px] border border-border-subtle bg-sink px-2 py-0.5 font-mono text-[10px] text-fg-muted sm:inline">
+                            {chart?.data_source_tier ?? "LOADING"}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => setShowEma((v) => !v)}
-                            className={`rounded-md border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
-                              showEma ? "border-buy/60 bg-buy/12 text-buy" : "border-border-subtle bg-sink text-fg-muted hover:text-fg"
+                            className={`rounded-[2px] border px-2 py-0.5 font-mono text-[10.5px] font-semibold whitespace-nowrap transition-colors ${
+                              showEma ? "border-buy bg-buy/15 text-buy" : "border-border-input bg-sink text-fg-muted hover:text-fg"
                             }`}
                           >
-                            EMA 20
+                            EMA20
                           </button>
                           <button
                             type="button"
                             onClick={() => setShowVwap((v) => !v)}
-                            className={`rounded-md border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
-                              showVwap ? "border-accent/60 bg-accent/12 text-accent" : "border-border-subtle bg-sink text-fg-muted hover:text-fg"
+                            className={`rounded-[2px] border px-2 py-0.5 font-mono text-[10.5px] font-semibold whitespace-nowrap transition-colors ${
+                              showVwap ? "border-accent bg-accent/15 text-accent" : "border-border-input bg-sink text-fg-muted hover:text-fg"
                             }`}
                           >
                             VWAP
@@ -912,18 +1063,18 @@ export default function BlockdeskApp() {
                           <button
                             type="button"
                             onClick={() => setShowSmc((v) => !v)}
-                            className={`rounded-md border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
-                              showSmc ? "border-profit/60 bg-profit/12 text-profit" : "border-border-subtle bg-sink text-fg-muted hover:text-fg"
+                            className={`rounded-[2px] border px-2 py-0.5 font-mono text-[10.5px] font-semibold whitespace-nowrap transition-colors ${
+                              showSmc ? "border-profit bg-profit/15 text-profit" : "border-border-input bg-sink text-fg-muted hover:text-fg"
                             }`}
                           >
-                            SMC Zones
+                            SMC
                           </button>
                           <button
                             type="button"
                             onClick={() => setView("OPT")}
-                            className="rounded-md border border-border-subtle bg-sink px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap text-fg-secondary transition-colors hover:border-buy/50 hover:text-buy"
+                            className="rounded-[2px] border border-border-input bg-sink px-2 py-0.5 font-mono text-[10.5px] font-semibold whitespace-nowrap text-buy transition-colors hover:border-buy"
                           >
-                            Chain
+                            OPT
                           </button>
                         </div>
                       </div>
@@ -934,20 +1085,20 @@ export default function BlockdeskApp() {
                     </div>
 
                     {/* Right Strategy Advisor & News Rail */}
-                    <aside className="hidden w-80 shrink-0 flex-col border-l border-border-subtle bg-surface lg:flex">
-                      <div className="grid shrink-0 grid-cols-2 border-b border-border-subtle text-[11.5px] font-medium">
+                    <aside className="hidden w-80 shrink-0 flex-col border-l border-border-input bg-surface lg:flex">
+                      <div className="grid shrink-0 grid-cols-2 border-b border-border-input bg-elevated font-mono text-[10.5px] font-semibold">
                         <button
                           type="button"
                           onClick={() => setChartRailTab("strategies")}
-                          className={`relative py-2.5 transition-colors ${
-                            chartRailTab === "strategies" ? "text-fg" : "text-fg-muted hover:text-fg"
+                          className={`relative py-2 transition-colors ${
+                            chartRailTab === "strategies" ? "text-accent" : "text-fg-muted hover:text-fg"
                           }`}
                         >
-                          Strategies ({TOTAL_STRATEGY_COUNT})
+                          STRATEGIES ({TOTAL_STRATEGY_COUNT})
                           {chartRailTab === "strategies" && (
                             <motion.span
                               layoutId="chart-rail-tab"
-                              transition={{ duration: 0.16, ease: EXPO_OUT }}
+                              transition={{ duration: 0.14, ease: EXPO_OUT }}
                               className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent"
                             />
                           )}
@@ -955,16 +1106,16 @@ export default function BlockdeskApp() {
                         <button
                           type="button"
                           onClick={() => setChartRailTab("news")}
-                          className={`relative flex items-center justify-center gap-1.5 py-2.5 transition-colors ${
-                            chartRailTab === "news" ? "text-fg" : "text-fg-muted hover:text-fg"
+                          className={`relative flex items-center justify-center gap-1.5 py-2 transition-colors ${
+                            chartRailTab === "news" ? "text-accent" : "text-fg-muted hover:text-fg"
                           }`}
                         >
-                          <Newspaper className="h-3.5 w-3.5" />
-                          Headlines
+                          <Newspaper className="h-3 w-3" />
+                          NEWS
                           {chartRailTab === "news" && (
                             <motion.span
                               layoutId="chart-rail-tab"
-                              transition={{ duration: 0.16, ease: EXPO_OUT }}
+                              transition={{ duration: 0.14, ease: EXPO_OUT }}
                               className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent"
                             />
                           )}
@@ -980,9 +1131,9 @@ export default function BlockdeskApp() {
                           />
                         </div>
                       ) : (
-                        <div className="flex-1 overflow-y-auto p-2.5">
+                        <div className="flex-1 overflow-y-auto p-2">
                           {news.length === 0 ? (
-                            <div className="p-2 text-xs text-fg-muted">
+                            <div className="p-2 font-mono text-[11px] text-fg-muted">
                               No recent RSS headlines returned for this ticker.
                             </div>
                           ) : (
@@ -993,15 +1144,15 @@ export default function BlockdeskApp() {
                                   href={item.link}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="group flex flex-col gap-1 py-2.5 transition-colors first:pt-1"
+                                  className="group flex flex-col gap-1 py-2 transition-colors first:pt-1"
                                 >
                                   <div className="flex items-start justify-between gap-2 text-[12px] leading-snug text-fg group-hover:text-accent">
                                     <span>{item.title}</span>
                                     <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 opacity-60" />
                                   </div>
-                                  <div className="flex items-center justify-between text-[11px] text-fg-muted">
-                                    <span>{item.source}</span>
-                                    <span className="font-mono tabular-nums">{item.pubDate ? item.pubDate.slice(0, 16) : ""}</span>
+                                  <div className="flex items-center justify-between font-mono text-[10px] text-fg-muted">
+                                    <span className="text-buy">{item.source}</span>
+                                    <span className="tabular-nums">{item.pubDate ? item.pubDate.slice(0, 16) : ""}</span>
                                   </div>
                                 </a>
                               ))}
@@ -1019,11 +1170,11 @@ export default function BlockdeskApp() {
                 {view === "EDGE" && <EdgeReportView activeSymbol={activeSymbol} apiBase={API} />}
 
                 {view === "RSK" && (
-                  <div className="ob-stage-bg flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-5">
+                  <div className="ob-stage-bg flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-3 sm:p-4">
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
-                      <div className="ob-card flex flex-col gap-4 p-5">
-                        <div>
-                          <h2 className="text-sm font-semibold text-fg">Position Sizing Helper</h2>
+                      <div className="ob-card flex flex-col gap-3.5 p-4">
+                        <div className="border-b border-border-subtle pb-2">
+                          <h2 className="font-mono text-xs font-bold text-accent">RISK &lt;GO&gt; POSITION SIZING HELPER</h2>
                           <p className="mt-1 text-xs leading-relaxed text-fg-muted">
                             Manual review only. Execute directly in your broker app (Zerodha Kite, Upstox, or Alpaca).
                           </p>
@@ -1035,7 +1186,7 @@ export default function BlockdeskApp() {
                               type="number"
                               value={capital}
                               onChange={(e) => setCapital(Number(e.target.value) || 0)}
-                              className="h-9 rounded-md border border-border-input bg-sink px-3 font-mono text-sm tabular-nums text-fg"
+                              className="h-8 rounded-[2px] border border-border-input bg-sink px-2.5 font-mono text-sm tabular-nums text-fg"
                             />
                           </label>
                           <div className="grid grid-cols-4 gap-1">
@@ -1049,17 +1200,17 @@ export default function BlockdeskApp() {
                                 key={lbl}
                                 type="button"
                                 onClick={() => setCapital(Number(amt))}
-                                className={`rounded-md border py-1 font-mono text-[11px] font-medium transition-colors ${
+                                className={`rounded-[2px] border py-1 font-mono text-[10.5px] font-semibold transition-colors ${
                                   capital === amt
-                                    ? "border-accent/60 bg-accent/15 text-accent"
-                                    : "border-border-subtle bg-sink text-fg-muted hover:text-fg"
+                                    ? "border-accent bg-accent text-accent-ink"
+                                    : "border-border-input bg-sink text-fg-muted hover:text-fg"
                                 }`}
                               >
                                 {lbl}
                               </button>
                             ))}
                           </div>
-                          <div className="grid grid-cols-2 gap-2.5">
+                          <div className="grid grid-cols-2 gap-2">
                             <label className="flex flex-col gap-1 text-xs font-medium text-fg-secondary">
                               <span>Risk per trade (%)</span>
                               <input
@@ -1067,7 +1218,7 @@ export default function BlockdeskApp() {
                                 step="0.1"
                                 value={riskPct}
                                 onChange={(e) => setRiskPct(Number(e.target.value) || 0)}
-                                className="h-9 rounded-md border border-border-input bg-sink px-3 font-mono text-sm tabular-nums text-fg"
+                                className="h-8 rounded-[2px] border border-border-input bg-sink px-2.5 font-mono text-sm tabular-nums text-fg"
                               />
                             </label>
                             <label className="flex flex-col gap-1 text-xs font-medium text-fg-secondary">
@@ -1077,37 +1228,37 @@ export default function BlockdeskApp() {
                                 step="0.1"
                                 value={stopPct}
                                 onChange={(e) => setStopPct(Number(e.target.value) || 0)}
-                                className="h-9 rounded-md border border-border-input bg-sink px-3 font-mono text-sm tabular-nums text-fg"
+                                className="h-8 rounded-[2px] border border-border-input bg-sink px-2.5 font-mono text-sm tabular-nums text-fg"
                               />
                             </label>
                           </div>
                         </div>
                         <div className="ob-kpi-tile flex items-baseline justify-between">
-                          <span className="text-xs text-fg-muted">Suggested quantity</span>
-                          <span className="font-mono text-2xl font-medium tabular-nums text-profit">
+                          <span className="font-mono text-[11px] text-fg-muted">SUGGESTED QTY</span>
+                          <span className="font-mono text-2xl font-semibold tabular-nums text-profit">
                             {suggestedQty.toLocaleString()}
                           </span>
                         </div>
                         <dl className="space-y-1.5 text-xs tabular-nums">
                           <div className="flex justify-between">
                             <dt className="text-fg-muted">Active symbol</dt>
-                            <dd className="font-mono font-medium text-fg">{activeSymbol}</dd>
+                            <dd className="font-mono font-semibold text-buy">{activeSymbol}</dd>
                           </div>
                           <div className="flex justify-between">
                             <dt className="text-fg-muted">Max risk budget</dt>
-                            <dd className="font-mono font-medium text-accent">{maxRiskAmt.toFixed(2)}</dd>
+                            <dd className="font-mono font-semibold text-accent">{maxRiskAmt.toFixed(2)}</dd>
                           </div>
                           {riskStatus && (
                             <div className="flex justify-between border-t border-border-subtle pt-2">
                               <dt className="text-fg-muted">Circuit breaker</dt>
                               <dd
-                                className={`rounded-[4px] border px-2 py-0.5 text-[11px] font-medium ${
+                                className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
                                   riskStatus.breaker_tripped
-                                    ? "border-destructive/40 bg-destructive/15 text-destructive"
-                                    : "border-profit/40 bg-profit/12 text-profit"
+                                    ? "border-destructive bg-destructive/15 text-destructive"
+                                    : "border-profit bg-profit/12 text-profit"
                                 }`}
                               >
-                                {riskStatus.breaker_tripped ? "Tripped" : "Ready"}
+                                {riskStatus.breaker_tripped ? "TRIPPED" : "READY"}
                               </dd>
                             </div>
                           )}
@@ -1142,34 +1293,34 @@ export default function BlockdeskApp() {
             </motion.div>
           </main>
 
-          {/* Bottom Honest Disclaimer Strip — zero middle-dot string soup */}
-          <footer className="flex min-h-7 shrink-0 items-center justify-between gap-3 border-t border-border-subtle bg-surface px-3 py-1 text-[11px] text-fg-muted sm:px-4">
+          {/* Bloomberg Bottom Status Bar */}
+          <footer className="flex min-h-6 shrink-0 items-center justify-between gap-3 border-t border-border-input bg-surface px-2.5 py-0.5 font-mono text-[10px] text-fg-muted sm:px-3">
             <span className="truncate">
-              Trading has risk of loss. Research and decision support only; no financial advice.
+              RISK DISCLOSURE: Research and decision support only. No financial advice. No automatic order execution.
             </span>
             <div className="flex shrink-0 items-center divide-x divide-border-subtle whitespace-nowrap">
               <button
                 type="button"
                 onClick={() => setTicketOpen(true)}
-                className="hidden pr-3 transition-colors hover:text-accent sm:inline"
+                className="hidden pr-2.5 text-accent transition-opacity hover:opacity-80 sm:inline"
               >
-                Ticket (t)
+                TICKET (t)
               </button>
               <button
                 type="button"
                 onClick={() => setShortcutsOpen(true)}
-                className="hidden px-3 transition-colors hover:text-fg sm:inline"
+                className="hidden px-2.5 text-buy transition-opacity hover:opacity-80 sm:inline"
               >
-                Shortcuts (?)
+                KEYS (?)
               </button>
-              <div className="flex items-center gap-3 pl-0 font-mono tabular-nums sm:pl-3">
+              <div className="flex items-center gap-2.5 pl-0 tabular-nums sm:pl-2.5">
                 {triggeredAlertsCount > 0 && (
-                  <span className="text-destructive">{triggeredAlertsCount} hit</span>
+                  <span className="font-semibold text-destructive">{triggeredAlertsCount} HIT</span>
                 )}
-                <span>
-                  {universe?.liveCount ?? 0}/{universe?.totalCount ?? 0} live
+                <span className="text-profit">
+                  {universe?.liveCount ?? 0}/{universe?.totalCount ?? 0} LIVE
                 </span>
-                <span className="hidden md:inline">{TOTAL_STRATEGY_COUNT} strategies</span>
+                <span className="hidden md:inline">{TOTAL_STRATEGY_COUNT} STRATS</span>
                 <span className="hidden lg:inline">24 MFs</span>
               </div>
             </div>

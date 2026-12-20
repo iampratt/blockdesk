@@ -1,13 +1,14 @@
 "use client";
 
-import type { RefObject } from "react";
+import type { FormEvent, RefObject } from "react";
 import { motion } from "framer-motion";
-import { Keyboard, Menu, OctagonAlert, RefreshCw, Search, Star, Ticket } from "lucide-react";
+import { ChevronRight, Keyboard, Menu, OctagonAlert, RefreshCw, Star, Ticket } from "lucide-react";
 import type { SortMode, UniversePayload } from "@/lib/universe";
 
 interface TopBarProps {
   search: string;
   onSearchChange: (v: string) => void;
+  onCommandSubmit: (raw: string) => void;
   searchRef: RefObject<HTMLInputElement | null>;
   market: "all" | "india" | "us" | "crypto";
   onMarketChange: (m: "all" | "india" | "us" | "crypto") => void;
@@ -32,10 +33,10 @@ interface TopBarProps {
 }
 
 const MARKETS: Array<["all" | "india" | "us" | "crypto", string]> = [
-  ["all", "All"],
-  ["india", "India"],
+  ["all", "ALL"],
+  ["india", "IN"],
   ["us", "US"],
-  ["crypto", "Crypto"],
+  ["crypto", "CR"],
 ];
 
 const EXPO_OUT = [0.22, 1, 0.36, 1] as const;
@@ -43,6 +44,7 @@ const EXPO_OUT = [0.22, 1, 0.36, 1] as const;
 export function TopBar({
   search,
   onSearchChange,
+  onCommandSubmit,
   searchRef,
   market,
   onMarketChange,
@@ -65,38 +67,54 @@ export function TopBar({
   onForceRefresh,
   onTriggerKill,
 }: TopBarProps) {
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    onCommandSubmit(search);
+  };
+
   return (
-    <header className="ob-glass-bar flex h-12 shrink-0 items-center justify-between gap-2 px-2.5 sm:gap-3 sm:px-4">
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        {/* Mobile menu trigger (only below md) */}
+    <header className="ob-glass-bar flex h-11 shrink-0 items-center justify-between gap-2 px-2 sm:gap-2.5 sm:px-3">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+        {/* Mobile menu button */}
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-sink text-fg-secondary transition-colors hover:border-border-input hover:text-fg md:hidden"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-border-input bg-sink text-fg-secondary transition-colors hover:border-accent hover:text-accent md:hidden"
         >
           <Menu className="h-4 w-4" />
         </button>
 
-        {/* Precision search input */}
-        <div className="relative flex min-w-[130px] flex-1 items-center sm:min-w-[180px] sm:max-w-[240px]">
-          <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-fg-muted" />
+        {/* Authentic Bloomberg <GO> Command Line */}
+        <form
+          onSubmit={handleSubmit}
+          className="flex h-7 min-w-[140px] flex-1 items-center overflow-hidden rounded-[2px] border border-accent/65 bg-sink sm:max-w-[300px]"
+        >
+          <span className="hidden h-full shrink-0 items-center border-r border-accent/40 bg-accent/15 px-1.5 font-mono text-[10px] font-semibold text-accent sm:flex">
+            <ChevronRight className="h-3 w-3" />
+            BBG
+          </span>
           <input
             ref={searchRef}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             aria-label="Search instruments, sectors, or 122 strategies"
-            title="Search symbols, sectors, or any of the 122 strategies (Cmd/Ctrl+K)"
-            placeholder="Search symbols, strategies…"
-            className="h-8 w-full rounded-md border border-border-input bg-sink pl-8 pr-2.5 text-xs text-fg transition-colors placeholder:text-fg-muted hover:border-fg-muted focus-visible:outline-2 focus-visible:outline-offset-0 sm:pr-10"
+            title="Type symbol (RELIANCE, NVDA, BTC) or command (OBT, PICK, CH, VAULT, OPT, MF, HUB, EDGE, RISK, JRN, SET) then press Enter or <GO> (⌘K)"
+            placeholder="Command / Ticker + <GO>"
+            className="h-full w-full min-w-0 bg-transparent px-2 font-mono text-[11.5px] uppercase text-accent placeholder:normal-case placeholder:text-fg-muted focus:outline-none"
           />
-          <kbd className="pointer-events-none absolute right-2 hidden rounded-[4px] border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] leading-none text-fg-muted sm:inline">
-            ⌘K
-          </kbd>
-        </div>
+          <button
+            type="submit"
+            title="Execute command or jump to ticker"
+            aria-label="Execute GO command"
+            className="ob-badge-accent flex h-full shrink-0 items-center px-2 font-mono text-[10px] font-semibold whitespace-nowrap transition-opacity hover:opacity-90"
+          >
+            &lt;GO&gt;
+          </button>
+        </form>
 
-        {/* Segmented market selector with smooth layoutId sliding highlight */}
-        <div className="hidden items-center gap-0.5 rounded-md border border-border-subtle bg-sink p-0.5 lg:flex">
+        {/* Compact Market Toggle */}
+        <div className="hidden items-center gap-0.5 rounded-[2px] border border-border-input bg-sink p-0.5 lg:flex">
           {MARKETS.map(([m, label]) => {
             const active = market === m;
             return (
@@ -105,15 +123,15 @@ export function TopBar({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onMarketChange(m)}
-                className={`relative h-7 rounded-[4px] px-2.5 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
-                  active ? "text-fg" : "text-fg-muted hover:text-fg-secondary"
+                className={`relative h-[22px] rounded-[1px] px-2 font-mono text-[10.5px] font-semibold whitespace-nowrap transition-colors ${
+                  active ? "text-accent-ink" : "text-fg-muted hover:text-fg"
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="topbar-market-pill"
-                    transition={{ duration: 0.18, ease: EXPO_OUT }}
-                    className="absolute inset-0 rounded-[4px] border border-border-input bg-elevated"
+                    transition={{ duration: 0.14, ease: EXPO_OUT }}
+                    className="absolute inset-0 rounded-[1px] bg-accent"
                   />
                 )}
                 <span className="relative z-10">{label}</span>
@@ -122,43 +140,43 @@ export function TopBar({
           })}
         </div>
 
-        {/* Bull / Bear breadth filter pills */}
+        {/* Breadth filter strip */}
         <div className="hidden items-center gap-1 sm:flex">
           <button
             type="button"
             aria-pressed={sideFilter === "all"}
             onClick={() => onSideFilterChange("all")}
-            className={`h-8 rounded-md border px-2.5 text-[11.5px] font-medium whitespace-nowrap tabular-nums transition-colors ${
+            className={`h-7 rounded-[2px] border px-2 font-mono text-[10.5px] font-medium whitespace-nowrap tabular-nums transition-colors ${
               sideFilter === "all"
                 ? "border-border-input bg-elevated text-fg"
-                : "border-transparent bg-transparent text-fg-muted hover:bg-elevated/50 hover:text-fg"
+                : "border-transparent text-fg-muted hover:border-border-subtle hover:text-fg"
             }`}
           >
-            All <span className="ml-1 font-mono font-medium">{universe?.totalCount ?? 0}</span>
+            ALL {universe?.totalCount ?? 0}
           </button>
           <button
             type="button"
             aria-pressed={sideFilter === "bull"}
             onClick={() => onSideFilterChange("bull")}
-            className={`h-8 rounded-md border px-2.5 text-[11.5px] font-medium whitespace-nowrap tabular-nums transition-colors ${
+            className={`h-7 rounded-[2px] border px-2 font-mono text-[10.5px] font-medium whitespace-nowrap tabular-nums transition-colors ${
               sideFilter === "bull"
-                ? "border-profit/60 bg-profit/15 text-profit"
-                : "border-transparent bg-transparent text-profit/90 hover:bg-profit/10"
+                ? "border-profit bg-profit/15 text-profit"
+                : "border-transparent text-profit/90 hover:border-profit/40"
             }`}
           >
-            Bull <span className="ml-1 font-mono font-medium">{universe?.bullCount ?? 0}</span>
+            UP {universe?.bullCount ?? 0}
           </button>
           <button
             type="button"
             aria-pressed={sideFilter === "bear"}
             onClick={() => onSideFilterChange("bear")}
-            className={`h-8 rounded-md border px-2.5 text-[11.5px] font-medium whitespace-nowrap tabular-nums transition-colors ${
+            className={`h-7 rounded-[2px] border px-2 font-mono text-[10.5px] font-medium whitespace-nowrap tabular-nums transition-colors ${
               sideFilter === "bear"
-                ? "border-loss/60 bg-loss/15 text-loss"
-                : "border-transparent bg-transparent text-loss/90 hover:bg-loss/10"
+                ? "border-loss bg-loss/15 text-loss"
+                : "border-transparent text-loss/90 hover:border-loss/40"
             }`}
           >
-            Bear <span className="ml-1 font-mono font-medium">{universe?.bearCount ?? 0}</span>
+            DN {universe?.bearCount ?? 0}
           </button>
         </div>
       </div>
@@ -168,9 +186,9 @@ export function TopBar({
           value={sector}
           onChange={(e) => onSectorChange(e.target.value)}
           aria-label="Filter by sector"
-          className="hidden h-8 max-w-[138px] rounded-md border border-border-input bg-sink px-2 text-[11.5px] text-fg transition-colors hover:border-fg-muted 2xl:block"
+          className="hidden h-7 max-w-[132px] rounded-[2px] border border-border-input bg-sink px-1.5 font-mono text-[10.5px] text-fg transition-colors hover:border-accent 2xl:block"
         >
-          <option value="all">All sectors ({universe?.totalCount ?? 0})</option>
+          <option value="all">SECT: ALL ({universe?.totalCount ?? 0})</option>
           {(universe?.sectors ?? []).map((s) => (
             <option key={s.sector} value={s.sector}>
               {s.sector} ({s.count})
@@ -182,43 +200,43 @@ export function TopBar({
           value={sortMode}
           onChange={(e) => onSortModeChange(e.target.value as SortMode)}
           aria-label="Sort order"
-          className="hidden h-8 rounded-md border border-border-input bg-sink px-2 text-[11.5px] text-fg transition-colors hover:border-fg-muted xl:block"
+          className="hidden h-7 rounded-[2px] border border-border-input bg-sink px-1.5 font-mono text-[10.5px] text-fg transition-colors hover:border-accent xl:block"
         >
-          <option value="MAX_GAINS">Sort: gains</option>
-          <option value="SETUP_SCORE">Sort: score</option>
-          <option value="FLOW_SCORE">Sort: flow</option>
+          <option value="MAX_GAINS">SORT: GAINS</option>
+          <option value="SETUP_SCORE">SORT: SCORE</option>
+          <option value="FLOW_SCORE">SORT: FLOW</option>
         </select>
 
-        {/* Telemetry feed & UTC clock */}
+        {/* Live Telemetry & Dual Clock */}
         <div
           title={universe?.sourceNote ?? "Feed status"}
-          className="hidden h-8 shrink-0 items-center divide-x divide-border-subtle rounded-md border border-border-subtle bg-sink px-2.5 text-[11px] font-medium whitespace-nowrap xl:flex"
+          className="hidden h-7 shrink-0 items-center divide-x divide-border-subtle rounded-[2px] border border-border-input bg-sink px-2 font-mono text-[10.5px] whitespace-nowrap xl:flex"
         >
           <span
-            className={`flex items-center gap-1.5 pr-2.5 font-mono tabular-nums ${
-              universe?.source === "LIVE" ? "text-profit" : "text-warning"
+            className={`flex items-center gap-1.5 pr-2 font-semibold tabular-nums ${
+              universe?.source === "LIVE" ? "text-profit" : "text-accent"
             }`}
           >
             <span
-              className={`animate-live-dot h-1.5 w-1.5 rounded-full ${
-                universe?.source === "LIVE" ? "bg-profit" : "bg-warning"
+              className={`animate-live-dot h-1.5 w-1.5 rounded-[1px] ${
+                universe?.source === "LIVE" ? "bg-profit" : "bg-accent"
               }`}
             />
-            {universe?.source === "LIVE" ? `Live ${universe.liveCount}` : "Sample"}
+            {universe?.source === "LIVE" ? `LIVE ${universe.liveCount}` : "SAMPLE"}
           </span>
-          <span className="pl-2.5 font-mono tabular-nums text-fg-secondary">{clockUtc}</span>
+          <span className="pl-2 tabular-nums text-buy">{clockUtc}</span>
         </div>
 
-        {/* Operator primary action: Amber Paper Ticket */}
+        {/* Paper Ticket — Solid Bloomberg Amber CTA */}
         <button
           type="button"
           onClick={onOpenTicket}
           title="Dry-Run Paper Trade Ticket (t)"
           aria-label="Open Paper Trade Ticket"
-          className="hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-accent bg-accent px-2.5 text-[11.5px] font-semibold text-accent-ink transition-opacity hover:opacity-90 sm:flex"
+          className="ob-badge-accent hidden h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] px-2 font-mono text-[10.5px] font-semibold transition-opacity hover:opacity-90 sm:flex"
         >
           <Ticket className="h-3.5 w-3.5" />
-          <span className="hidden 2xl:inline">Ticket</span>
+          <span className="hidden 2xl:inline">TICKET</span>
         </button>
 
         <button
@@ -226,7 +244,7 @@ export function TopBar({
           onClick={onOpenShortcuts}
           title="Keyboard Shortcuts (?)"
           aria-label="Open Keyboard Shortcuts"
-          className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-sink text-fg-muted transition-colors hover:border-border-input hover:text-fg md:flex"
+          className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-border-input bg-sink text-fg-muted transition-colors hover:border-accent hover:text-accent md:flex"
         >
           <Keyboard className="h-3.5 w-3.5" />
         </button>
@@ -236,12 +254,12 @@ export function TopBar({
           onClick={onOpenWatchlist}
           title="Watchlist & Price Alerts (w)"
           aria-label="Open Watchlist and Price Alerts"
-          className="relative flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border-input bg-sink px-2.5 text-[11.5px] font-medium text-fg transition-colors hover:border-accent/60 hover:text-accent"
+          className="relative flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] border border-border-input bg-sink px-2 font-mono text-[10.5px] font-semibold text-accent transition-colors hover:border-accent"
         >
-          <Star className="h-3.5 w-3.5 text-accent" />
-          <span className="font-mono tabular-nums">{watchlistCount}</span>
+          <Star className="h-3 w-3 fill-accent text-accent" />
+          <span className="tabular-nums">{watchlistCount}</span>
           {triggeredAlertsCount > 0 && (
-            <span className="ob-badge-bear absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[9.5px] font-semibold">
+            <span className="ob-badge-bear absolute -right-1 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-[1px] px-0.5 font-mono text-[9px] font-bold">
               {triggeredAlertsCount}
             </span>
           )}
@@ -252,23 +270,23 @@ export function TopBar({
           onClick={onForceRefresh}
           title="Force Refresh Live Quotes"
           aria-label="Refresh live quotes"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-sink text-fg-secondary transition-colors hover:border-border-input hover:text-fg"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-border-input bg-sink text-fg-secondary transition-colors hover:border-accent hover:text-accent"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} />
         </button>
 
         <button
           type="button"
           onClick={onTriggerKill}
           title={killConfirm ? "Click again to confirm emergency freeze (Esc cancels)" : "Emergency freeze kill switch"}
-          className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-[11.5px] font-semibold transition-colors sm:px-3 ${
+          className={`flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] border px-2 font-mono text-[10.5px] font-semibold transition-colors ${
             killConfirm
               ? "ob-badge-bear border-destructive"
-              : "border-destructive/50 bg-destructive/12 text-destructive hover:bg-destructive/20"
+              : "border-destructive/65 bg-destructive/15 text-destructive hover:bg-destructive hover:text-bad-ink"
           }`}
         >
-          <OctagonAlert className="h-3.5 w-3.5" />
-          <span className="hidden xs:inline sm:inline">{killConfirm ? "Confirm?" : "Freeze"}</span>
+          <OctagonAlert className="h-3 w-3" />
+          <span className="hidden sm:inline">{killConfirm ? "CONFIRM?" : "FREEZE"}</span>
         </button>
       </div>
     </header>
