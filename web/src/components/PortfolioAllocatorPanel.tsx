@@ -151,8 +151,8 @@ export function PortfolioAllocatorPanel({
             </>
           )}
           {data && (
-            <span className="rounded-[4px] border border-profit/35 bg-profit/10 px-2.5 py-0.5 text-[11px] font-medium text-profit">
-              {data.source === "LIVE" ? "Live" : "Sample"} ({data.lookback})
+            <span className="rounded-full border border-profit/35 bg-profit/10 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-profit">
+              {data.source} · {data.lookback}
             </span>
           )}
         </div>
@@ -171,11 +171,11 @@ export function PortfolioAllocatorPanel({
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {/* Allocation Table */}
           <div className="overflow-x-auto">
-            <div className="mb-1.5 text-[11px] font-medium text-fg-muted">
-              Inverse-volatility weights (capital {capital.toLocaleString()})
+            <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+              Inverse-Volatility Weights (Capital {capital.toLocaleString()})
             </div>
-            <table className="w-full text-left text-[11px] tabular-nums">
-              <thead className="border-b border-border-subtle text-[11px] font-medium text-fg-muted">
+            <table className="w-full text-left text-[10.5px] tabular-nums">
+              <thead className="border-b border-border-subtle text-[9px] uppercase text-fg-muted">
                 <tr>
                   <th className="py-1 pr-2">Asset</th>
                   <th className="py-1 pr-2 text-right">6M Ret</th>
@@ -213,8 +213,8 @@ export function PortfolioAllocatorPanel({
 
           {/* Correlation Matrix Heatmap */}
           <div className="overflow-x-auto">
-            <div className="mb-1.5 text-[11px] font-medium text-fg-muted">
-              Return correlation matrix (-1 to +1)
+            <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+              Return Correlation Matrix (-1 to +1)
             </div>
             <table className="w-full border-collapse text-center text-[9.5px] tabular-nums">
               <thead>

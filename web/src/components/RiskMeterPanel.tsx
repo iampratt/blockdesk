@@ -95,7 +95,7 @@ export function RiskMeterPanel({ onApplyRiskPct }: Props) {
             key={opt.key}
             type="button"
             onClick={() => setPreset(opt.key)}
-            className={`rounded-md py-1.5 text-xs font-medium transition-colors ${
+            className={`rounded-[2px] py-1.5 text-xs font-medium transition-colors ${
               preset === opt.key
                 ? "bg-elevated text-profit shadow-sm ring-1 ring-profit/30"
                 : "text-fg-muted hover:text-fg"
@@ -189,11 +189,11 @@ export function RiskMeterPanel({ onApplyRiskPct }: Props) {
       {res && (
         <div className="space-y-3 rounded-lg border border-border-subtle bg-canvas/80 p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-xs font-medium text-fg-muted">
-              Recommended risk range
+            <span className="text-xs font-medium uppercase tracking-wide text-fg-muted">
+              Recommended Risk Range
             </span>
-            <span className="font-mono text-xl font-semibold tabular-nums text-profit">
-              {(res.recommended_low_pct * 100).toFixed(2)}% to {(res.recommended_high_pct * 100).toFixed(2)}%
+            <span className="font-mono text-xl font-bold tabular-nums text-profit">
+              {(res.recommended_low_pct * 100).toFixed(2)}% – {(res.recommended_high_pct * 100).toFixed(2)}%
             </span>
           </div>
 
@@ -233,7 +233,7 @@ export function RiskMeterPanel({ onApplyRiskPct }: Props) {
             <button
               type="button"
               onClick={() => onApplyRiskPct(Number((res.recommended_high_pct * 100).toFixed(2)))}
-              className="w-full whitespace-nowrap rounded-md border border-profit/45 bg-profit/15 py-2 text-xs font-semibold text-profit transition-colors hover:bg-profit/25"
+              className="w-full rounded-lg border border-profit/45 bg-profit/15 py-2 text-xs font-semibold text-profit transition-colors hover:bg-profit/25"
             >
               Apply {(res.recommended_high_pct * 100).toFixed(2)}% to Position Sizer
             </button>

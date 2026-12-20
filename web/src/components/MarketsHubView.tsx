@@ -95,7 +95,7 @@ export function MarketsHubView() {
             </span>
           </div>
           <p className="mt-1 text-xs text-fg-muted">
-            Everything beyond equities: Mainboard/SME IPOs, RBI T-Bills, G-Secs, Sovereign Gold Bonds, Corporate NCDs, MCX Commodities, and Currency futures.
+            Everything beyond equities — Mainboard/SME IPOs, RBI T-Bills, G-Secs, Sovereign Gold Bonds, Corporate NCDs, MCX Commodities &amp; Currency futures.
           </p>
         </div>
         <div className="flex gap-1 rounded-lg border border-border-subtle bg-canvas p-1">
@@ -105,7 +105,7 @@ export function MarketsHubView() {
               type="button"
               aria-pressed={tab === k}
               onClick={() => setTab(k)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-[2px] px-3 py-1.5 text-xs font-medium transition-colors ${
                 tab === k ? "bg-elevated text-profit shadow-sm" : "text-fg-muted hover:text-fg"
               }`}
             >
@@ -258,7 +258,7 @@ export function MarketsHubView() {
 
           <div className="ob-card overflow-x-auto p-4">
             <table className="w-full text-left font-mono text-xs tabular-nums">
-              <thead className="border-b border-border-subtle text-[11px] font-medium text-fg-muted">
+              <thead className="border-b border-border-subtle text-[10.5px] uppercase text-fg-muted">
                 <tr>
                   <th className="py-2 pr-3 font-sans">Instrument</th>
                   <th className="py-2 pr-3">Type</th>

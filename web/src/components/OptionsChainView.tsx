@@ -320,7 +320,7 @@ export function OptionsChainView() {
           </div>
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
-          <svg viewBox="0 0 320 110" className="h-36 w-full rounded-lg border border-border-subtle bg-sink p-1" aria-label="Options strategy expiry payoff diagram">
+          <svg viewBox="0 0 320 110" className="h-36 w-full rounded-xl border border-border-subtle bg-canvas p-1">
             <line x1={8} y1={zeroY} x2={312} y2={zeroY} stroke="rgba(148,163,184,0.3)" strokeDasharray="3 3" strokeWidth="0.8" />
             <line
               x1={8 + ((spot - payoff.lo) / Math.max(1e-6, payoff.hi - payoff.lo)) * 304}
@@ -359,7 +359,7 @@ export function OptionsChainView() {
       {/* Full Option Chain Table */}
       <div className="ob-card overflow-x-auto p-4">
         <table className="w-full text-center font-mono text-[11px] tabular-nums">
-          <thead className="border-b border-border-subtle text-[11px] font-medium text-fg-muted">
+          <thead className="border-b border-border-subtle text-[10px] uppercase text-fg-muted">
             <tr>
               <th className="py-2 text-loss">CE OI</th>
               {showGreeks && <th className="py-2">Δ</th>}

@@ -1,173 +1,129 @@
-/* blockdesk — Authentic Bloomberg Terminal (BLP) Design System */
 @import "tailwindcss";
 
 :root {
   color-scheme: dark;
 
-  /* Bloomberg CRT / Workstation Black — crisp stepped planes, zero blur haze */
-  --color-paper: #050608;          /* Main canvas */
-  --color-paper-2: #0d0f13;        /* Primary panel surface */
-  --color-paper-3: #08090c;        /* Deepest sink: inputs, chart bg, tape */
-  --color-paper-4: #161920;        /* Hover / selected row / title bar */
+  /* Bloomberg Terminal — CRT Dark (default) */
+  --bg-canvas: #06070a;
+  --bg-canvas-2: #0a0c10;
+  --bg-surface: #0f1218;
+  --bg-elevated: #171b24;
+  --bg-muted: #212632;
 
-  /* Ink ramp — verified WCAG AA contrast on #050608 and #0d0f13 */
-  --color-ink: #f4f5f7;            /* Primary crisp white */
-  --color-ink-2: #c5c9d2;          /* Secondary readable grey */
-  --color-muted: #8c92a0;          /* Muted label ink (>= 5.4:1 on #0d0f13) */
+  --fg-primary: #f2f4f8;     /* >= 17.4:1 on canvas */
+  --fg-secondary: #c2c8d4;   /* >= 11.2:1 on surface */
+  --fg-muted: #8b93a3;       /* >= 5.6:1 on surface, >= 5.0:1 on elevated */
 
-  /* Structural hairlines */
-  --color-rule: #252932;           /* Standard grid / panel divider */
-  --color-rule-2: #3b414f;         /* Emphasized border / input edge */
+  --border-subtle: #252b37;
+  --border-input: #363f50;
 
-  /* Iconic Bloomberg Terminal Signals */
-  --color-accent: #ff9e1b;         /* Bloomberg Amber/Orange: <GO>, active key, headers, OB */
-  --color-accent-ink: #050608;     /* Jet black ink on amber (>= 10.1:1) */
-  --color-accent-soft: #261908;    /* Amber tint wash */
+  /* Bloomberg Signal Vocabulary */
+  --accent: #ff9b1a;         /* Bloomberg Amber: <GO>, active key, VWAP, OB */
+  --accent-ink: #07080a;     /* >= 9.9:1 on amber */
+  --accent-soft: #241807;
 
-  --color-cool: #38b6ff;           /* Terminal Data Cyan: clickable tickers, EMA20, links */
-  --color-cool-ink: #050608;       /* Jet black ink on cyan (>= 9.1:1) */
-  --color-cool-soft: #0a1f2e;
+  --profit: #00c875;         /* Market Up / Bull / Live */
+  --profit-ink: #04140c;     /* >= 8.9:1 on green */
+  --profit-hi: #5ef0ad;
+  --profit-soft: #071e15;
 
-  --color-ok: #00d084;             /* Electric green: bull, gains, live, long */
-  --color-ok-ink: #04120c;         /* Deep ink on green (>= 9.4:1) */
-  --color-ok-soft: #072118;
+  --loss: #ff434e;           /* Market Down / Bear / Stop / Kill */
+  --loss-ink: #07080a;       /* >= 5.8:1 on red */
+  --loss-hi: #ff8c93;
+  --loss-soft: #220b0e;
 
-  --color-bad: #ff4552;            /* Terminal crimson: bear, losses, stops, KILL */
-  --color-bad-ink: #ffffff;        /* Crisp white on crimson (>= 4.6:1? Dark ink below!) */
-  --color-bad-soft: #260b0e;
+  --buy: #3caeff;            /* Terminal Data Cyan: clickable tickers, EMA20, links */
+  --buy-ink: #07080a;        /* >= 8.4:1 on cyan */
+  --buy-soft: #091d2b;
 
-  /* Overwrite bad-ink to pure black for guaranteed >= 6.4:1 contrast */
-  --color-bad-ink: #050608;
+  --sell: #ff9b1a;
+  --warning: #ff9b1a;
+  --destructive: #ff434e;
+  --chart-ema: #3caeff;
+  --chart-vwap: #ff9b1a;
+  --grid-line: #181c26;
 
-  --color-focus: #ff9e1b;
-  --color-white: #f8fafc;
-  --color-scrim: rgba(0, 0, 0, 0.78);
-  --color-selection: rgba(255, 158, 27, 0.30);
+  /* Chart axis pills & edges */
+  --pill-bull-bg: #072016;
+  --pill-warn-bg: #261807;
+  --pill-bear-bg: #240b0e;
+  --axis-label-ink: #8b93a3;
+  --grid-hairline: rgba(139, 147, 163, 0.16);
+  --bull-edge: rgba(0, 200, 117, 0.40);
+  --bull-edge-hi: rgba(0, 200, 117, 0.85);
+  --bear-edge: rgba(255, 67, 78, 0.40);
+  --bear-edge-hi: rgba(255, 67, 78, 0.85);
+  --ring-track: rgba(139, 147, 163, 0.24);
+  --scrim: rgba(3, 4, 6, 0.78);
+  --selection-bg: rgba(255, 155, 26, 0.28);
 
-  /* Compatibility aliases consumed by Tailwind utilities & components */
-  --bg-canvas: var(--color-paper);
-  --bg-canvas-2: var(--color-paper-3);
-  --bg-surface: var(--color-paper-2);
-  --bg-elevated: var(--color-paper-4);
-  --bg-muted: var(--color-rule);
-  --fg-primary: var(--color-ink);
-  --fg-secondary: var(--color-ink-2);
-  --fg-muted: var(--color-muted);
-  --border-subtle: var(--color-rule);
-  --border-input: var(--color-rule-2);
-
-  --profit: var(--color-ok);
-  --profit-hi: #66f2b9;
-  --loss: var(--color-bad);
-  --loss-hi: #ff8e96;
-  --buy: var(--color-cool);
-  --sell: var(--color-accent);
-  --warning: var(--color-accent);
-  --destructive: var(--color-bad);
-  --chart-ema: var(--color-cool);
-  --chart-vwap: var(--color-accent);
-  --grid-line: #171a22;
-
-  /* Chart axis pills */
-  --pill-bull-bg: #072118;
-  --pill-warn-bg: #261908;
-  --pill-bear-bg: #260b0e;
-  --axis-label-ink: #8c92a0;
-  --grid-hairline: rgba(140, 146, 160, 0.16);
-  --bull-edge: rgba(0, 208, 132, 0.44);
-  --bull-edge-hi: rgba(0, 208, 132, 0.88);
-  --bull-tint: #081812;
-  --bear-edge: rgba(255, 69, 82, 0.44);
-  --bear-edge-hi: rgba(255, 69, 82, 0.88);
-  --bear-tint: #1b0b0d;
-  --ring-track: rgba(140, 146, 160, 0.25);
-
-  /* Razor-sharp Bloomberg Terminal radii (0px–2px precision edges) */
-  --space-3xs: 2px;
-  --space-2xs: 4px;
-  --space-xs: 8px;
-  --space-sm: 12px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 40px;
-
-  --radius-card: 2px;
-  --radius-control: 2px;
-  --radius-chip: 2px;
-  --rule-hair: 1px;
-
-  /* Snappy institutional motion */
+  /* Crisp geometric system */
+  --radius-panel: 2px;
+  --radius-ctrl: 2px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in: cubic-bezier(0.64, 0, 0.78, 0);
-  --dur-micro: 90ms;
-  --dur-short: 140ms;
-  --dur-long: 220ms;
-
-  --z-base: 1;
-  --z-raised: 10;
-  --z-sticky: 200;
-  --z-sticky-nav: 300;
-  --z-modal: 400;
-  --z-toast: 500;
+  --dur-micro: 100ms;
+  --dur-short: 150ms;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* Daylight Financial Ledger (FactSet / FT broadsheet clarity) */
-  --color-paper: #f1efe9;
-  --color-paper-2: #ffffff;
-  --color-paper-3: #e7e4dc;
-  --color-paper-4: #dcd8ce;
+  /* Bloomberg Daylight Ledger — warm high-contrast broadsheet */
+  --bg-canvas: #f1efe9;
+  --bg-canvas-2: #e7e4dc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eceae3;
+  --bg-muted: #dedad0;
 
-  --color-ink: #0f1115;
-  --color-ink-2: #2f333c;
-  --color-muted: #525764;
+  --fg-primary: #101216;
+  --fg-secondary: #313640;
+  --fg-muted: #525967;       /* >= 6.4:1 on white, >= 5.5:1 on canvas */
 
-  --color-rule: #cfc9bc;
-  --color-rule-2: #b1aa9a;
+  --border-subtle: #cfc9bc;
+  --border-input: #b2ab9b;
 
-  --color-accent: #b45309;         /* Deep Bloomberg Amber (>= 5.0:1 on white) */
-  --color-accent-ink: #ffffff;
-  --color-accent-soft: #fef3c7;
+  --accent: #b45309;         /* >= 5.0:1 on white */
+  --accent-ink: #ffffff;
+  --accent-soft: #fef3c7;
 
-  --color-cool: #0369a1;           /* Deep Financial Cyan-Blue (>= 5.8:1) */
-  --color-cool-ink: #ffffff;
-  --color-cool-soft: #e0f2fe;
-
-  --color-ok: #047857;             /* Deep Bull Green (>= 5.4:1) */
-  --color-ok-ink: #ffffff;
-  --color-ok-soft: #dcfce7;
-
-  --color-bad: #be123c;            /* Deep Bear Crimson (>= 6.2:1) */
-  --color-bad-ink: #ffffff;
-  --color-bad-soft: #ffe4e6;
-
-  --color-focus: #b45309;
-  --color-white: #ffffff;
-  --color-scrim: rgba(15, 17, 21, 0.55);
-  --color-selection: rgba(180, 83, 9, 0.22);
-
+  --profit: #047857;         /* >= 5.4:1 on white */
+  --profit-ink: #ffffff;
   --profit-hi: #065f46;
+  --profit-soft: #ecfdf5;
+
+  --loss: #be123c;           /* >= 6.2:1 on white */
+  --loss-ink: #ffffff;
   --loss-hi: #9f1239;
+  --loss-soft: #fff1f2;
+
+  --buy: #0369a1;            /* >= 5.8:1 on white */
+  --buy-ink: #ffffff;
+  --buy-soft: #e0f2fe;
+
+  --sell: #b45309;
+  --warning: #b45309;
+  --destructive: #be123c;
+  --chart-ema: #0369a1;
+  --chart-vwap: #b45309;
   --grid-line: #dfd9cc;
 
   --pill-bull-bg: #dcfce7;
   --pill-warn-bg: #fef3c7;
   --pill-bear-bg: #ffe4e6;
-  --axis-label-ink: #525764;
-  --grid-hairline: rgba(82, 87, 100, 0.20);
+  --axis-label-ink: #525967;
+  --grid-hairline: rgba(82, 89, 103, 0.20);
   --bull-edge: rgba(4, 120, 87, 0.42);
   --bull-edge-hi: rgba(4, 120, 87, 0.85);
-  --bull-tint: #f0fdf4;
   --bear-edge: rgba(190, 18, 60, 0.42);
   --bear-edge-hi: rgba(190, 18, 60, 0.85);
-  --bear-tint: #fff1f2;
-  --ring-track: rgba(82, 87, 100, 0.22);
+  --ring-track: rgba(82, 89, 103, 0.22);
+  --scrim: rgba(16, 18, 22, 0.56);
+  --selection-bg: rgba(180, 83, 9, 0.22);
 }
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
+  --color-sink: var(--bg-canvas-2);
   --color-surface: var(--bg-surface);
   --color-elevated: var(--bg-elevated);
   --color-muted: var(--bg-muted);
@@ -176,22 +132,21 @@
   --color-fg-muted: var(--fg-muted);
   --color-border-subtle: var(--border-subtle);
   --color-border-input: var(--border-input);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-profit: var(--profit);
+  --color-profit-ink: var(--profit-ink);
   --color-loss: var(--loss);
+  --color-loss-ink: var(--loss-ink);
   --color-buy: var(--buy);
+  --color-buy-ink: var(--buy-ink);
   --color-sell: var(--sell);
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
-  --color-accent: var(--color-accent);
-  --color-accent-ink: var(--color-accent-ink);
-  --color-ok-ink: var(--color-ok-ink);
-  --color-bad-ink: var(--color-bad-ink);
-  --color-cool-ink: var(--color-cool-ink);
-  --color-sink: var(--color-paper-3);
-  --font-sans: var(--font-host-grotesk), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-atkinson-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-ibm-plex), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Collapse Tailwind rounded-* utilities slightly so the entire app looks razor-sharp Bloomberg */
+  /* Tight institutional Bloomberg corner radius scale */
   --radius-sm: 1px;
   --radius-md: 2px;
   --radius-lg: 2px;
@@ -209,64 +164,63 @@ body {
   padding: 0;
   width: 100%;
   overflow-x: clip;
-  background-color: var(--color-paper);
-  color: var(--color-ink);
-  caret-color: var(--color-accent);
+  background-color: var(--bg-canvas);
+  color: var(--fg-primary);
+  caret-color: var(--accent);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background-color: var(--color-selection);
-  color: var(--color-ink);
+  background-color: var(--selection-bg);
+  color: var(--fg-primary);
 }
 
 :focus-visible {
-  outline: 1px solid var(--color-accent);
+  outline: 1px solid var(--accent);
   outline-offset: 0;
-  transition: none;
 }
 
 a {
   text-underline-offset: 2px;
 }
 
-.font-mono,
-.measured {
-  font-variant-numeric: tabular-nums slashed-zero;
-}
-
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile key-press on Bloomberg controls */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile button press */
 button:not(:disabled):active {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
+/* Flat precision stage — zero radial bloom clutter */
 .ob-stage-bg {
-  background-color: var(--color-paper);
+  background-color: var(--bg-canvas);
 }
 
-/* Ultra-clean Bloomberg sharp scrollbars */
+/* Branded terminal scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-rule-2) transparent;
+  scrollbar-color: var(--border-input) var(--bg-canvas-2);
 }
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-paper-3);
+  background: var(--bg-canvas-2);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-rule-2);
+  background: var(--border-input);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-accent);
+  background: var(--accent);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -277,7 +231,7 @@ button:not(:disabled):active {
   scrollbar-width: none;
 }
 
-/* High-performance off-screen list rendering */
+/* Off-screen rendering performance on large strategy grids & tables */
 .cv-auto {
   content-visibility: auto;
   contain-intrinsic-size: 0 220px;
@@ -288,11 +242,11 @@ button:not(:disabled):active {
   contain-intrinsic-size: 0 36px;
 }
 
-/* Bloomberg flat bordered panel — zero fluff, pure data edge */
+/* Bloomberg flat panel surfaces — full hairline border, zero one-sided bar, zero glow */
 .ob-card {
-  background-color: var(--color-paper-2);
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius-card);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
 }
 
 .ob-card-hover {
@@ -300,31 +254,27 @@ button:not(:disabled):active {
 }
 
 .ob-card-hover:hover {
-  border-color: var(--color-accent);
-  background-color: var(--color-paper-4);
+  border-color: var(--accent);
+  background-color: var(--bg-elevated);
 }
 
-/* Signature Bloomberg Command Header Bar */
 .ob-glass-bar {
-  background-color: var(--color-paper-2);
-  border-bottom: 1px solid var(--color-rule-2);
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-input);
 }
 
-/* Crisp Bloomberg amber-top-rule KPI cell */
 .ob-kpi-tile {
-  background-color: var(--color-paper-3);
-  border: 1px solid var(--color-rule);
-  border-top: 2px solid var(--color-rule-2);
-  border-radius: var(--radius-card);
-  padding: 6px 10px;
+  background-color: var(--bg-canvas-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  padding: 0.5rem 0.625rem;
 }
 
-/* Bull / Bear Hero Setup Cards — sharp left indicator stripe + crisp dark tint */
+/* Bull / Bear hero setup cards — full uniform perimeter border + clean tint */
 .ob-hero-card-bull {
-  border-radius: var(--radius-card);
-  background-color: var(--bull-tint);
+  border-radius: var(--radius-panel);
+  background-color: var(--profit-soft);
   border: 1px solid var(--bull-edge);
-  border-left: 3px solid var(--color-ok);
   transition: border-color var(--dur-micro) var(--ease-out);
 }
 
@@ -333,10 +283,9 @@ button:not(:disabled):active {
 }
 
 .ob-hero-card-bear {
-  border-radius: var(--radius-card);
-  background-color: var(--bear-tint);
+  border-radius: var(--radius-panel);
+  background-color: var(--loss-soft);
   border: 1px solid var(--bear-edge);
-  border-left: 3px solid var(--color-bad);
   transition: border-color var(--dur-micro) var(--ease-out);
 }
 
@@ -344,39 +293,41 @@ button:not(:disabled):active {
   border-color: var(--bear-edge-hi);
 }
 
-/* Guaranteed WCAG AA high-contrast Terminal Badges */
+/* High-contrast semantic badges */
 .ob-badge-bull {
-  background-color: var(--color-ok);
-  color: var(--color-ok-ink);
+  background-color: var(--profit);
+  color: var(--profit-ink);
 }
 .ob-badge-bear {
-  background-color: var(--color-bad);
-  color: var(--color-bad-ink);
+  background-color: var(--loss);
+  color: var(--loss-ink);
 }
 .ob-badge-buy {
-  background-color: var(--color-cool);
-  color: var(--color-cool-ink);
+  background-color: var(--buy);
+  color: var(--buy-ink);
 }
 .ob-badge-accent {
-  background-color: var(--color-accent);
-  color: var(--color-accent-ink);
+  background-color: var(--accent);
+  color: var(--accent-ink);
 }
 
-/* Sharp Bloomberg key-strip utility */
+/* Bloomberg function key */
 .bbg-fkey {
-  border: 1px solid var(--color-rule);
-  background-color: var(--color-paper-3);
-  color: var(--color-ink-2);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-canvas-2);
+  color: var(--fg-secondary);
+  border-radius: var(--radius-ctrl);
   transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 .bbg-fkey:hover {
-  border-color: var(--color-accent);
-  color: var(--color-ink);
+  border-color: var(--accent);
+  color: var(--fg-primary);
 }
 .bbg-fkey-active {
-  border-color: var(--color-accent);
-  background-color: var(--color-accent);
-  color: var(--color-accent-ink);
+  border: 1px solid var(--accent);
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border-radius: var(--radius-ctrl);
 }
 
 /* Precision Range Slider */
@@ -384,36 +335,39 @@ input[type="range"].risk-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
-  background: var(--color-rule-2);
+  background: var(--border-input);
   border-radius: 0;
   outline: none;
   touch-action: pan-y;
 }
-
 input[type="range"].risk-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 12px;
   height: 16px;
   border-radius: 1px;
-  background: var(--color-accent);
-  border: 1px solid var(--color-paper);
+  background: var(--accent);
+  border: 1px solid var(--bg-canvas);
   cursor: pointer;
 }
-
 input[type="range"].risk-slider::-moz-range-thumb {
   width: 12px;
   height: 16px;
   border-radius: 1px;
-  background: var(--color-accent);
-  border: 1px solid var(--color-paper);
+  background: var(--accent);
+  border: 1px solid var(--bg-canvas);
   cursor: pointer;
 }
 
-/* Snappy Terminal Keyframes */
+/* Solid scrim (no expensive full-screen backdrop blur) */
+.ob-scrim {
+  background-color: var(--scrim);
+}
+
+/* Purposeful state transitions */
 @keyframes ob-pulse-dot {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+  50% { opacity: 0.38; }
 }
 
 @keyframes ob-flow-dash {
@@ -426,13 +380,18 @@ input[type="range"].risk-slider::-moz-range-thumb {
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
+@keyframes ob-view-in {
+  from { opacity: 0.72; transform: translate3d(0, 2px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
 @keyframes ob-shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
 
 .animate-live-dot {
-  animation: ob-pulse-dot 1.8s steps(2, end) infinite;
+  animation: ob-pulse-dot 2s steps(2, end) infinite;
 }
 
 .animate-flow-dash {
@@ -443,23 +402,24 @@ input[type="range"].risk-slider::-moz-range-thumb {
   animation: ob-inspector-in var(--dur-short) var(--ease-out) forwards;
 }
 
-.ob-skeleton {
-  background: linear-gradient(90deg, var(--color-paper-2) 25%, var(--color-paper-4) 50%, var(--color-paper-2) 75%);
-  background-size: 200% 100%;
-  animation: ob-shimmer 1.4s linear infinite;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--color-rule);
+.animate-view-in {
+  animation: ob-view-in var(--dur-micro) var(--ease-out) forwards;
 }
 
-.ob-scrim {
-  background-color: var(--color-scrim);
+.ob-skeleton {
+  background: linear-gradient(90deg, var(--bg-surface) 25%, var(--bg-elevated) 50%, var(--bg-surface) 75%);
+  background-size: 200% 100%;
+  animation: ob-shimmer 1.4s linear infinite;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border-subtle);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-flow-dash,
   .animate-live-dot,
   .ob-skeleton,
-  .animate-inspector-in {
+  .animate-inspector-in,
+  .animate-view-in {
     animation: none;
   }
   .animate-live-dot {

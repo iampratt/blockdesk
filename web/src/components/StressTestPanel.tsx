@@ -96,7 +96,7 @@ export function StressTestPanel({ apiBase, capital }: { apiBase: string; capital
             <h3 className="text-sm font-semibold text-fg">Audit Hash-Chain Integrity</h3>
           </div>
           <span
-            className={`rounded-[4px] border px-2.5 py-0.5 text-[11px] font-medium ${
+            className={`rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase ${
               audit?.valid
                 ? "border-profit/45 bg-profit/12 text-profit"
                 : audit
@@ -104,7 +104,7 @@ export function StressTestPanel({ apiBase, capital }: { apiBase: string; capital
                 : "border-warning/40 bg-warning/10 text-warning"
             }`}
           >
-            {audit ? (audit.valid ? "Verified" : "Tampered") : "API offline"}
+            {audit ? (audit.valid ? "VERIFIED" : "TAMPERED") : "API OFFLINE"}
           </span>
         </div>
         <p className="mt-2 leading-relaxed text-fg-secondary">

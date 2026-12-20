@@ -1,43 +1,41 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible_Mono, Host_Grotesk } from "next/font/google";
+import { IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const hostGrotesk = Host_Grotesk({
+const ibmPlex = IBM_Plex_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-host-grotesk",
+  variable: "--font-ibm-plex",
   display: "swap",
 });
 
-const atkinsonMono = Atkinson_Hyperlegible_Mono({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-atkinson-mono",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jetbrains-mono",
   display: "swap",
-  adjustFontFallback: false,
 });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0e1014",
+  themeColor: "#06070a",
 };
 
 export const metadata: Metadata = {
-  title: "blockdesk | Multi-Market Order-Flow & SMC Workstation",
-  description:
-    "High-speed chart-first trading workstation with causal SMC order blocks, 122 strategy playbooks, options Greeks, mutual funds, and risk governance.",
+  title: "blockdesk — Bloomberg-Style Multi-Market Terminal",
+  description: "High-density order-flow, SMC, options Greeks, mutual funds, and risk governance workstation with <GO> command bar.",
   robots: { index: false, follow: false },
   openGraph: {
-    title: "blockdesk | Order-Flow & SMC Workstation",
-    description: "Multi-market analytics workstation for NSE, US equities, ETFs, options, and Crypto.",
+    title: "blockdesk — Order-Flow & SMC Terminal",
+    description: "Multi-market analytics workstation for NSE, US equities/ETFs/options, and Crypto.",
     type: "website",
   },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${hostGrotesk.variable} ${atkinsonMono.variable} dark`}>
+    <html lang="en" className={`${ibmPlex.variable} ${jetbrainsMono.variable} dark`}>
       <body className="font-sans antialiased bg-canvas text-fg">
         {children}
       </body>

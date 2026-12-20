@@ -1,7 +1,6 @@
 "use client";
 
 import type { FormEvent, RefObject } from "react";
-import { motion } from "framer-motion";
 import { ChevronRight, Keyboard, Menu, OctagonAlert, RefreshCw, Star, Ticket } from "lucide-react";
 import type { SortMode, UniversePayload } from "@/lib/universe";
 
@@ -39,8 +38,6 @@ const MARKETS: Array<["all" | "india" | "us" | "crypto", string]> = [
   ["crypto", "CR"],
 ];
 
-const EXPO_OUT = [0.22, 1, 0.36, 1] as const;
-
 export function TopBar({
   search,
   onSearchChange,
@@ -75,7 +72,6 @@ export function TopBar({
   return (
     <header className="ob-glass-bar flex h-11 shrink-0 items-center justify-between gap-2 px-2 sm:gap-2.5 sm:px-3">
       <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
-        {/* Mobile menu button */}
         <button
           type="button"
           onClick={onOpenMobileMenu}
@@ -85,10 +81,10 @@ export function TopBar({
           <Menu className="h-4 w-4" />
         </button>
 
-        {/* Authentic Bloomberg <GO> Command Line */}
+        {/* Bloomberg <GO> Command Bar */}
         <form
           onSubmit={handleSubmit}
-          className="flex h-7 min-w-[140px] flex-1 items-center overflow-hidden rounded-[2px] border border-accent/65 bg-sink sm:max-w-[300px]"
+          className="flex h-7 min-w-[140px] flex-1 items-center overflow-hidden rounded-[2px] border border-accent/70 bg-sink sm:max-w-[300px]"
         >
           <span className="hidden h-full shrink-0 items-center border-r border-accent/40 bg-accent/15 px-1.5 font-mono text-[10px] font-semibold text-accent sm:flex">
             <ChevronRight className="h-3 w-3" />
@@ -99,21 +95,21 @@ export function TopBar({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             aria-label="Search instruments, sectors, or 122 strategies"
-            title="Type symbol (RELIANCE, NVDA, BTC) or command (OBT, PICK, CH, VAULT, OPT, MF, HUB, EDGE, RISK, JRN, SET) then press Enter or <GO> (⌘K)"
+            title="Type symbol (RELIANCE, NVDA, BTC) or command (OBT, PICK, CH, VLT, OPT, MF, HUB, EDGE, RISK, JRN, SET) and press Enter or <GO> (⌘K)"
             placeholder="Command / Ticker + <GO>"
             className="h-full w-full min-w-0 bg-transparent px-2 font-mono text-[11.5px] uppercase text-accent placeholder:normal-case placeholder:text-fg-muted focus:outline-none"
           />
           <button
             type="submit"
-            title="Execute command or jump to ticker"
             aria-label="Execute GO command"
-            className="ob-badge-accent flex h-full shrink-0 items-center px-2 font-mono text-[10px] font-semibold whitespace-nowrap transition-opacity hover:opacity-90"
+            title="Execute command or open ticker chart"
+            className="ob-badge-accent flex h-full shrink-0 items-center px-2 font-mono text-[10px] font-bold whitespace-nowrap transition-opacity hover:opacity-90"
           >
             &lt;GO&gt;
           </button>
         </form>
 
-        {/* Compact Market Toggle */}
+        {/* Market Switcher */}
         <div className="hidden items-center gap-0.5 rounded-[2px] border border-border-input bg-sink p-0.5 lg:flex">
           {MARKETS.map(([m, label]) => {
             const active = market === m;
@@ -123,24 +119,17 @@ export function TopBar({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onMarketChange(m)}
-                className={`relative h-[22px] rounded-[1px] px-2 font-mono text-[10.5px] font-semibold whitespace-nowrap transition-colors ${
-                  active ? "text-accent-ink" : "text-fg-muted hover:text-fg"
+                className={`h-[22px] rounded-[1px] px-2 font-mono text-[10.5px] font-semibold whitespace-nowrap transition-colors ${
+                  active ? "ob-badge-accent" : "text-fg-muted hover:text-fg"
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="topbar-market-pill"
-                    transition={{ duration: 0.14, ease: EXPO_OUT }}
-                    className="absolute inset-0 rounded-[1px] bg-accent"
-                  />
-                )}
-                <span className="relative z-10">{label}</span>
+                {label}
               </button>
             );
           })}
         </div>
 
-        {/* Breadth filter strip */}
+        {/* Breadth Filters */}
         <div className="hidden items-center gap-1 sm:flex">
           <button
             type="button"
@@ -207,7 +196,7 @@ export function TopBar({
           <option value="FLOW_SCORE">SORT: FLOW</option>
         </select>
 
-        {/* Live Telemetry & Dual Clock */}
+        {/* Feed Status & Clock */}
         <div
           title={universe?.sourceNote ?? "Feed status"}
           className="hidden h-7 shrink-0 items-center divide-x divide-border-subtle rounded-[2px] border border-border-input bg-sink px-2 font-mono text-[10.5px] whitespace-nowrap xl:flex"
@@ -227,13 +216,12 @@ export function TopBar({
           <span className="pl-2 tabular-nums text-buy">{clockUtc}</span>
         </div>
 
-        {/* Paper Ticket — Solid Bloomberg Amber CTA */}
         <button
           type="button"
           onClick={onOpenTicket}
           title="Dry-Run Paper Trade Ticket (t)"
           aria-label="Open Paper Trade Ticket"
-          className="ob-badge-accent hidden h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] px-2 font-mono text-[10.5px] font-semibold transition-opacity hover:opacity-90 sm:flex"
+          className="ob-badge-accent hidden h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] px-2 font-mono text-[10.5px] font-bold transition-opacity hover:opacity-90 sm:flex"
         >
           <Ticket className="h-3.5 w-3.5" />
           <span className="hidden 2xl:inline">TICKET</span>
@@ -282,7 +270,7 @@ export function TopBar({
           className={`flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] border px-2 font-mono text-[10.5px] font-semibold transition-colors ${
             killConfirm
               ? "ob-badge-bear border-destructive"
-              : "border-destructive/65 bg-destructive/15 text-destructive hover:bg-destructive hover:text-bad-ink"
+              : "border-destructive/65 bg-destructive/15 text-destructive hover:bg-destructive hover:text-loss-ink"
           }`}
         >
           <OctagonAlert className="h-3 w-3" />

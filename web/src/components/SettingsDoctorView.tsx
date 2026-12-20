@@ -110,7 +110,7 @@ export function SettingsDoctorView({
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-fg">{c.label}</span>
                 <span
-                  className={`rounded-[4px] border px-2 py-0.5 text-[10.5px] font-medium ${
+                  className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                     c.status === "OK"
                       ? "border-profit/40 bg-profit/10 text-profit"
                       : c.status === "WARN"
@@ -118,7 +118,7 @@ export function SettingsDoctorView({
                       : "border-loss/40 bg-loss/10 text-loss"
                   }`}
                 >
-                  {c.status === "OK" ? "OK" : c.status === "WARN" ? "Warn" : "Fail"}
+                  {c.status}
                 </span>
               </div>
               <div className="mt-1 text-xs leading-relaxed text-fg-secondary">{c.detail}</div>
@@ -129,8 +129,8 @@ export function SettingsDoctorView({
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="ob-card p-4">
-          <div className="mb-1 text-[11px] font-medium text-fg-muted">
-            Current feed status
+          <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+            Current Feed Status
           </div>
           <div className="text-fg">
             Source:{" "}
@@ -140,9 +140,9 @@ export function SettingsDoctorView({
           </div>
           <div className="mt-1 text-[10px] text-fg-muted">{sourceNote}</div>
         </div>
-        <div className="ob-card p-4">
-          <div className="mb-1 text-[11px] font-medium text-fg-muted">
-            Gate G automation readiness
+        <div className="border border-border-subtle bg-surface p-3">
+          <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+            Gate G Automation Readiness
           </div>
           <div className="font-bold text-warning">LOCKED · Manual Review Only</div>
           <div className="mt-1 text-[10px] text-fg-muted">

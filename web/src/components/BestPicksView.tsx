@@ -61,59 +61,47 @@ export function BestPicksView({
   const q = search.trim().toLowerCase();
   const picks = (data?.picks ?? []).filter((p) => {
     if (onlyTriggered && !(p.bestStrategy.triggered || p.bestStrategy.status === "WATCH")) return false;
-    if (
-      q &&
-      !p.ticker.toLowerCase().includes(q) &&
-      !p.bestStrategy.strategyName.toLowerCase().includes(q) &&
-      !p.regime.label.toLowerCase().includes(q)
-    ) {
-      return false;
-    }
+    if (q && !p.ticker.toLowerCase().includes(q) && !p.bestStrategy.strategyName.toLowerCase().includes(q) && !p.regime.label.toLowerCase().includes(q)) return false;
     return true;
   });
 
-  const activeLabel = MODE_OPTIONS.find((m) => m.key === effectiveMode)?.label ?? effectiveMode;
-
   return (
-    <div className="ob-stage-bg flex h-full w-full flex-col gap-4 overflow-y-auto p-4 sm:p-5">
+    <div className="ob-stage-bg flex h-full flex-col gap-4 overflow-y-auto p-4 sm:p-5">
       {/* Header + Mode Strip */}
       <div className="ob-card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Sparkles className="h-4 w-4 text-profit" />
-            <h2 className="text-base font-semibold tracking-tight text-fg">
-              Best setups right now ({activeLabel})
+            <h2 className="text-base font-bold tracking-tight text-fg">
+              Best Setups Right Now · {MODE_OPTIONS.find((m) => m.key === effectiveMode)?.label}
             </h2>
             {data && (
               <span
-                className={`rounded-[4px] border px-2 py-0.5 text-[11px] font-medium ${
+                className={`rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase ${
                   data.source === "LIVE"
-                    ? "border-profit/45 bg-profit/12 text-profit"
-                    : "border-accent/45 bg-accent/12 text-accent"
+                    ? "border-profit/40 bg-profit/12 text-profit"
+                    : "border-warning/40 bg-warning/10 text-warning"
                 }`}
               >
-                {data.source === "LIVE" ? "Live" : "Sample"}{" "}
-                <span className="font-mono tabular-nums">
-                  {data.symbolsScanned} syms, {data.timeframe}
-                </span>
+                {data.source} · {data.symbolsScanned} syms · {data.timeframe}
               </span>
             )}
           </div>
           <p className="mt-1 text-xs leading-relaxed text-fg-muted">
-            Ranks live instruments by regime-matched strategy expectancy (net of market fees). Research and decision support only. Past results do not predict future outcomes.
+            Ranks live instruments by regime-matched strategy expectancy (net of market fees). Research &amp; decision support only · Past results do not predict future outcomes.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-md border border-border-subtle bg-sink p-1">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border-subtle bg-canvas/80 p-1">
           {MODE_OPTIONS.map((opt) => (
             <button
               key={opt.key}
               type="button"
               onClick={() => onChangeMode(opt.key)}
-              className={`rounded-[4px] border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+              className={`rounded-[2px] px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
                 effectiveMode === opt.key
-                  ? "border-accent/55 bg-accent/15 text-accent"
-                  : "border-transparent text-fg-muted hover:text-fg"
+                  ? "border-profit bg-profit/15 text-profit"
+                  : "border-border-subtle bg-canvas text-fg-muted hover:text-fg"
               }`}
             >
               {opt.label}
@@ -122,7 +110,7 @@ export function BestPicksView({
         </div>
       </div>
 
-      {/* Live Context Strip */}
+      {/* Live Context Strip: Session Window | Dominant Regime | Winning Strategy Now */}
       {loading && !data && (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
           <div className="ob-skeleton h-24" />
@@ -132,66 +120,66 @@ export function BestPicksView({
       )}
       {data && (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          {/* Session */}
           <div className="ob-card p-4 text-xs">
-            <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-fg-muted">
+            <div className="mb-1.5 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">
               <Clock className="h-3.5 w-3.5 text-buy" />
-              <span>Active market window</span>
+              <span>Active Market Window</span>
             </div>
             <div className="mb-1.5 text-sm font-semibold text-fg">{data.session.headline}</div>
-            <div className="flex flex-wrap gap-3 font-mono text-[11px] tabular-nums text-fg-secondary">
+            <div className="flex flex-wrap gap-3 font-mono text-[10.5px] tabular-nums text-fg-secondary">
               <span>
-                NSE{" "}
+                NSE:{" "}
                 <strong className={data.session.indiaStatus === "OPEN" ? "text-profit" : "text-fg-muted"}>
-                  {data.session.indiaStatus === "OPEN" ? "Open" : "Closed"}
+                  {data.session.indiaStatus}
                 </strong>{" "}
                 ({data.session.istTime})
               </span>
               <span>
-                US{" "}
+                US:{" "}
                 <strong className={data.session.usStatus === "OPEN" ? "text-profit" : "text-fg-muted"}>
-                  {data.session.usStatus === "OPEN" ? "Open" : "Closed"}
+                  {data.session.usStatus}
                 </strong>{" "}
                 ({data.session.etTime})
               </span>
               <span>
-                Crypto <strong className="text-profit">24/7</strong>
+                CRYPTO: <strong className="text-profit">24/7</strong>
               </span>
             </div>
           </div>
 
+          {/* Dominant Regime */}
           <div className="ob-card p-4 text-xs">
-            <div className="mb-1.5 text-[11px] font-medium text-fg-muted">Detected dominant regime</div>
+            <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">
+              Detected Dominant Regime
+            </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-accent">{data.dominantRegime.label}</span>
-              <span className="rounded-[4px] border border-accent/40 bg-accent/12 px-2 py-0.5 text-[10.5px] font-medium text-accent">
-                {data.dominantRegime.regime.replace(/_/g, " ").toLowerCase()}
+              <span className="text-sm font-bold text-warning">{data.dominantRegime.label}</span>
+              <span className="rounded-full border border-warning/35 bg-warning/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-warning">
+                {data.dominantRegime.regime.replace(/_/g, " ")}
               </span>
             </div>
             <div className="mt-1.5 text-xs text-fg-secondary">
-              Favored styles: <span className="font-medium text-fg">{data.dominantRegime.recommendedStyles.join(", ")}</span>
+              Favored styles: <span className="font-medium text-fg">{data.dominantRegime.recommendedStyles.join(" · ")}</span>
             </div>
           </div>
 
+          {/* Best Strategy Now */}
           <div className="ob-hero-card-bull p-4 text-xs">
-            <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-profit">
-              <span className="flex items-center gap-1.5">
+            <div className="mb-1.5 flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-profit">
+              <span className="flex items-center gap-1">
                 <Flame className="h-3.5 w-3.5" />
-                Top strategy working now
+                Top Strategy Working Now
               </span>
-              <button
-                type="button"
-                onClick={onOpenVault}
-                className="flex items-center gap-0.5 text-fg-secondary underline hover:text-fg"
-              >
-                View all {TOTAL_STRATEGY_COUNT}
-                <ArrowUpRight className="h-3 w-3" />
+              <button type="button" onClick={onOpenVault} className="font-sans normal-case text-fg-secondary underline hover:text-fg">
+                View All {TOTAL_STRATEGY_COUNT} →
               </button>
             </div>
             {data.bestStrategyNow ? (
               <>
-                <div className="truncate text-sm font-semibold text-fg">{data.bestStrategyNow.definition.name}</div>
+                <div className="truncate text-sm font-bold text-fg">{data.bestStrategyNow.definition.name}</div>
                 <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[11px] tabular-nums">
-                  <span className="font-medium text-profit">
+                  <span className="font-semibold text-profit">
                     Exp {data.bestStrategyNow.avgExpectancyR >= 0 ? "+" : ""}
                     {data.bestStrategyNow.avgExpectancyR.toFixed(2)}R
                   </span>
@@ -211,7 +199,7 @@ export function BestPicksView({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-fg-muted">
           Showing <strong className="font-mono text-fg">{picks.length}</strong> ranked candidates for{" "}
-          <strong className="text-fg">{activeLabel}</strong> ({market === "all" ? "All markets" : market.toUpperCase()})
+          <strong className="uppercase text-fg">{effectiveMode}</strong> ({market.toUpperCase()})
         </span>
         <div className="flex items-center gap-3">
           {picks.length > 0 && (
@@ -242,7 +230,7 @@ export function BestPicksView({
                 a.click();
                 URL.revokeObjectURL(url);
               }}
-              className="flex items-center gap-1.5 rounded-md border border-border-input bg-surface px-2.5 py-1 text-[11.5px] font-medium text-fg-secondary transition-colors hover:text-fg"
+              className="flex items-center gap-1 rounded-md border border-border-input bg-surface px-2.5 py-1 text-[11px] font-medium text-fg-secondary hover:text-fg"
             >
               <Download className="h-3.5 w-3.5" />
               CSV
@@ -253,8 +241,8 @@ export function BestPicksView({
               type="checkbox"
               checked={onlyTriggered}
               onChange={(e) => setOnlyTriggered(e.target.checked)}
-              className="accent-[var(--color-accent)]"
-            />
+            className="accent-profit"
+          />
             <span>Only Triggered / Watch</span>
           </label>
         </div>
@@ -268,100 +256,102 @@ export function BestPicksView({
           <div className="ob-skeleton h-48" />
         </div>
       ) : picks.length === 0 ? (
-        <div className="ob-card flex h-44 items-center justify-center p-4 text-center text-xs text-fg-muted">
-          No setups match this filter right now. Try switching market to All or unchecking “Only Triggered / Watch”.
+        <div className="flex h-44 items-center justify-center border border-border-subtle bg-surface font-mono text-xs text-fg-muted">
+          No setups match this filter right now. Try switching market to ALL or unchecking "Only Triggered / Watch".
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
           {picks.map((p, idx) => {
             const st = p.bestStrategy;
             const isBull = st.direction === "BULLISH";
             const isIncome = st.direction === "NEUTRAL_INCOME";
             const cardTone = isIncome
-              ? "rounded-lg border border-buy/45 bg-surface"
+              ? "border-buy/40 bg-gradient-to-br from-buy/10 via-surface to-surface"
               : isBull
               ? "ob-hero-card-bull"
               : "ob-hero-card-bear";
             return (
-              <div key={p.symbol} className={`cv-auto flex flex-col justify-between gap-2.5 p-3.5 ${cardTone}`}>
+              <div key={p.symbol} className={`flex flex-col justify-between gap-2 rounded-[2px] p-3 font-mono ${cardTone}`}>
                 <div>
+                  {/* Top row */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-[4px] border border-border-subtle bg-sink px-1.5 py-[1px] font-mono text-[10px] text-fg-muted">
+                      <div className="flex items-center gap-1.5">
+                        <span className="border border-border-subtle bg-canvas px-1 text-[9px] font-bold text-fg-muted">
                           #{idx + 1}
                         </span>
-                        <span className="text-sm font-semibold text-fg">{p.ticker}</span>
+                        <span className="text-sm font-bold text-fg">{p.ticker}</span>
                         <span
-                          className={`rounded-[4px] px-1.5 py-[1px] text-[10px] font-semibold ${
+                          className={`rounded-[2px] px-1.5 py-[1px] text-[8px] font-bold uppercase ${
                             isIncome ? "ob-badge-buy" : isBull ? "ob-badge-bull" : "ob-badge-bear"
                           }`}
                         >
-                          {isIncome ? "Income" : isBull ? "Bullish" : "Bearish"}
+                          {isIncome ? "INCOME" : isBull ? "BULLISH" : "BEARISH"}
                         </span>
                         <span
-                          className={`rounded-[4px] border px-1.5 py-[1px] text-[10px] font-medium ${
+                          className={`border px-1 py-[1px] text-[8px] font-bold uppercase ${
                             st.status === "TRIGGERED"
-                              ? "border-profit/55 bg-profit/15 text-profit"
+                              ? "border-profit/60 bg-profit/15 text-profit"
                               : st.status === "WATCH"
-                              ? "border-accent/55 bg-accent/15 text-accent"
+                              ? "border-warning/60 bg-warning/15 text-warning"
                               : "border-border-subtle text-fg-muted"
                           }`}
                         >
-                          {st.status === "TRIGGERED" ? "Triggered" : st.status === "WATCH" ? "Watch" : st.status.toLowerCase()}
+                          {st.status}
                         </span>
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-fg-muted">
-                        <span>{p.market.toUpperCase()}</span>
-                        <span className="font-mono tabular-nums text-fg-secondary">{fmtPx(p.price, p.currency)}</span>
-                        <span>{p.regime.label}</span>
+                      <div className="mt-0.5 text-[9.5px] text-fg-muted">
+                        {p.market.toUpperCase()} · {fmtPx(p.price, p.currency)} · {p.regime.label}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="font-mono text-lg font-medium leading-none tabular-nums text-fg">{st.score}</div>
-                      <div className="mt-0.5 text-[10px] text-fg-muted">Edge</div>
+                      <div className="text-lg font-bold leading-none tabular-nums text-fg">{st.score}</div>
+                      <div className="text-[8px] uppercase text-fg-muted">EDGE</div>
                     </div>
                   </div>
 
-                  <div className="mt-2.5 rounded-md border border-border-subtle bg-sink p-2.5">
-                    <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                      <span className="truncate font-semibold text-fg">{st.strategyName}</span>
+                  {/* Matched Strategy */}
+                  <div className="mt-2 border border-border-subtle bg-canvas/85 p-2">
+                    <div className="flex items-center justify-between gap-1 text-[10px]">
+                      <span className="truncate font-bold text-fg">{st.strategyName}</span>
                       <span
-                        className={`shrink-0 rounded-[4px] px-1.5 py-[1px] text-[10px] font-medium ${
+                        className={`shrink-0 px-1 py-[0.5px] text-[8px] font-bold uppercase ${
                           st.regimeFit === "BEST FIT"
-                            ? "bg-profit/18 text-profit"
+                            ? "bg-profit/20 text-profit"
                             : st.regimeFit === "AVOID"
-                            ? "bg-loss/18 text-loss"
+                            ? "bg-loss/20 text-loss"
                             : "bg-elevated text-fg-secondary"
                         }`}
                       >
-                        {st.regimeFit === "BEST FIT" ? "Best fit" : st.regimeFit === "AVOID" ? "Avoid" : "Neutral"}
+                        {st.regimeFit}
                       </span>
                     </div>
-                    <div className="mt-1 text-[11px] leading-snug text-fg-secondary">{st.reason}</div>
+                    <div className="mt-1 text-[9.5px] leading-snug text-fg-secondary">{st.reason}</div>
                   </div>
 
-                  <dl className="mt-2.5 grid grid-cols-4 gap-1.5 rounded-md border border-border-subtle bg-sink px-2.5 py-1.5 text-[11px] tabular-nums">
+                  {/* Entry / Stop / Target / R:R */}
+                  <div className="mt-2 grid grid-cols-4 gap-1 border border-border-subtle bg-canvas/70 px-2 py-1.5 text-[9.5px] tabular-nums">
                     <div>
-                      <dt className="text-[10px] text-fg-muted">Entry</dt>
-                      <dd className="font-mono font-medium text-fg">{fmtPx(st.entry, p.currency)}</dd>
+                      <div className="text-[8px] text-fg-muted">ENTRY</div>
+                      <div className="font-semibold text-fg">{fmtPx(st.entry, p.currency)}</div>
                     </div>
                     <div>
-                      <dt className="text-[10px] text-fg-muted">Stop</dt>
-                      <dd className="font-mono font-medium text-loss">{fmtPx(st.stop, p.currency)}</dd>
+                      <div className="text-[8px] text-fg-muted">STOP</div>
+                      <div className="font-semibold text-loss">{fmtPx(st.stop, p.currency)}</div>
                     </div>
                     <div>
-                      <dt className="text-[10px] text-fg-muted">Target</dt>
-                      <dd className="font-mono font-medium text-profit">{fmtPx(st.target, p.currency)}</dd>
+                      <div className="text-[8px] text-fg-muted">TARGET</div>
+                      <div className="font-semibold text-profit">{fmtPx(st.target, p.currency)}</div>
                     </div>
                     <div className="text-right">
-                      <dt className="text-[10px] text-fg-muted">R:R</dt>
-                      <dd className="font-mono font-medium text-fg">1:{st.rr.toFixed(1)}</dd>
+                      <div className="text-[8px] text-fg-muted">R:R</div>
+                      <div className="font-bold text-fg">1:{st.rr.toFixed(1)}</div>
                     </div>
-                  </dl>
+                  </div>
 
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
-                    <span className={st.expectancyR >= 0 ? "font-medium text-profit" : "font-medium text-loss"}>
+                  {/* Real Backtest Stats */}
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[9.5px] tabular-nums">
+                    <span className={st.expectancyR >= 0 ? "text-profit font-semibold" : "text-loss font-semibold"}>
                       Exp {st.expectancyR >= 0 ? "+" : ""}
                       {st.expectancyR.toFixed(2)}R
                     </span>
@@ -370,28 +360,29 @@ export function BestPicksView({
                     <span className="text-fg-muted">n={st.trades}</span>
                   </div>
                   {st.lowSample && (
-                    <div className="mt-1.5 rounded-[4px] border border-accent/40 bg-accent/12 px-2 py-1 text-[10.5px] text-accent">
-                      Low sample size (n={st.trades}): treat as watchlist idea only.
+                    <div className="mt-1 border border-warning/35 bg-warning/10 px-1.5 py-0.5 text-[8.5px] text-warning">
+                      Low sample size (n={st.trades}) — treat as watchlist idea only.
                     </div>
                   )}
 
                   {p.alternateStrategies.length > 0 && (
-                    <div className="mt-2 flex flex-wrap items-center gap-1 text-[10.5px] text-fg-muted">
+                    <div className="mt-1.5 flex flex-wrap gap-1 text-[8.5px] text-fg-muted">
                       <span>Also:</span>
                       {p.alternateStrategies.map((alt) => (
-                        <span key={alt.strategyId} className="rounded-[4px] border border-border-subtle px-1.5 py-[1px] text-fg-secondary">
-                          {alt.shortName} <span className="font-mono">({alt.score})</span>
+                        <span key={alt.strategyId} className="border border-border-subtle px-1 text-fg-secondary">
+                          {alt.shortName} ({alt.score})
                         </span>
                       ))}
                     </div>
                   )}
                 </div>
 
-                <div className="mt-1 grid grid-cols-2 gap-1.5 border-t border-border-subtle pt-2.5">
+                {/* Actions */}
+                <div className="mt-1 grid grid-cols-2 gap-1.5 border-t border-white/10 pt-2">
                   <button
                     type="button"
                     onClick={() => onOpenChart(p.symbol)}
-                    className="flex items-center justify-center gap-1 rounded-md border border-border-input bg-elevated py-1.5 text-[11.5px] font-medium text-fg transition-colors hover:border-accent/60 hover:text-accent"
+                    className="flex items-center justify-center gap-1 border border-border-input bg-elevated py-1 text-[10px] font-semibold text-fg hover:bg-muted"
                   >
                     <CandlestickChart className="h-3.5 w-3.5" />
                     Chart
@@ -400,10 +391,10 @@ export function BestPicksView({
                   <button
                     type="button"
                     onClick={onOpenRisk}
-                    className="flex items-center justify-center gap-1 rounded-md border border-accent/50 bg-accent/12 py-1.5 text-[11.5px] font-medium text-accent transition-colors hover:bg-accent/20"
+                    className="flex items-center justify-center gap-1 border border-warning/40 bg-warning/10 py-1 text-[10px] font-semibold text-warning hover:bg-warning/20"
                   >
                     <ShieldAlert className="h-3.5 w-3.5" />
-                    Size risk
+                    Size Risk
                   </button>
                 </div>
               </div>

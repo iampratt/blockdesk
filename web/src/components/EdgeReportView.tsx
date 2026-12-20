@@ -48,12 +48,12 @@ function RuleChart({ rule }: { rule: RuleTrend }) {
     <div className="ob-card flex flex-col p-4">
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="truncate text-xs font-semibold text-fg">{rule.title}</span>
-        <span className={`shrink-0 rounded-[4px] border px-2 py-0.5 text-[10.5px] font-medium ${badgeClass}`}>
-          {rule.verdict === "NO EDGE" ? "No edge" : rule.verdict.charAt(0) + rule.verdict.slice(1).toLowerCase()}
+        <span className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${badgeClass}`}>
+          {rule.verdict}
         </span>
       </div>
       <div className="mb-2 text-[11px] text-fg-muted">{rule.note}</div>
-      <svg viewBox={`0 0 ${w} ${h}`} className="h-24 w-full" aria-label={`${rule.title} rolling win rate chart`}>
+      <svg viewBox={`0 0 ${w} ${h}`} className="h-24 w-full">
         <rect x={w * 0.65} y={6} width={w * 0.3} height={h - 14} fill="rgba(148,163,184,0.05)" />
         <line x1={18} y1={toY(50)} x2={w - 18} y2={toY(50)} stroke="rgba(148,163,184,0.14)" strokeDasharray="3 3" />
         <polyline points={pts(rule.met)} fill="none" stroke="var(--buy)" strokeWidth="1.7" />
@@ -133,7 +133,7 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
         setLookahead({ ok: false, detail: `Lookahead endpoint returned HTTP ${res.status} (start FastAPI server for full Python check).` });
       }
     } catch {
-      setLookahead({ ok: false, detail: "FastAPI backend offline: start FastAPI on :8000 to run truncation-invariance lookahead checks." });
+      setLookahead({ ok: false, detail: "FastAPI backend offline — start FastAPI on :8000 to run truncation-invariance lookahead checks." });
     } finally {
       setCheckingLa(false);
     }
@@ -155,24 +155,24 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
       <div className="ob-card flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold tracking-tight text-fg">Edge Report &amp; Backtest Lab</h2>
-            <span className="rounded-[4px] border border-buy/40 bg-buy/10 px-2 py-0.5 text-[11px] font-medium text-buy">
-              <span className="font-mono">{TOTAL_STRATEGY_COUNT}</span> catalog, <span className="font-mono">18</span> backtestable
+            <h2 className="text-base font-bold tracking-tight text-fg">Edge Report &amp; Backtest Lab</h2>
+            <span className="rounded-full border border-buy/40 bg-buy/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-buy">
+              {TOTAL_STRATEGY_COUNT} catalog · 18 backtestable
             </span>
             {edge && (
               <span
-                className={`rounded-[4px] border px-2 py-0.5 text-[11px] font-medium ${
+                className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                   edge.source === "LIVE"
                     ? "border-profit/40 bg-profit/10 text-profit"
                     : "border-warning/40 bg-warning/10 text-warning"
                 }`}
               >
-                {edge.source === "LIVE" ? "Live" : "Sample"} (<span className="font-mono">{edge.totalSetups}</span> setups, <span className="font-mono">{edge.sampleSymbols}</span> syms)
+                {edge.source} · {edge.totalSetups} setups / {edge.sampleSymbols} syms
               </span>
             )}
           </div>
           <p className="mt-1 text-xs text-fg-muted">
-            Real forward win-rate computed from 1-month 15m OHLCV candles across live markets: trades that met each rule vs. broke it.
+            Real forward win-rate computed from 1-month 15m OHLCV candles across live markets — trades that met each rule vs. broke it.
           </p>
         </div>
 
@@ -287,8 +287,8 @@ export function EdgeReportView({ activeSymbol, apiBase }: { activeSymbol: string
               { label: "Full Sample (Net of Cost)", m: btResult.full },
               { label: "Out-of-Sample Walk-Forward (30%)", m: btResult.out_of_sample },
             ].map(({ label, m }) => (
-              <div key={label} className="ob-card p-4 text-xs tabular-nums">
-                <div className="mb-2 text-[11px] font-medium text-fg-muted">{label}</div>
+              <div key={label} className="ob-card p-4 font-mono text-xs tabular-nums">
+                <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">{label}</div>
                 <div className="grid grid-cols-2 gap-1.5">
                   <span className="font-sans text-fg-secondary">Net Return</span>
                   <span className={`text-right ${m.net_return_pct >= 0 ? "text-profit" : "text-loss"}`}>

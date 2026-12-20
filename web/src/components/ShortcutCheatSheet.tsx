@@ -35,7 +35,7 @@ export function ShortcutCheatSheet({ onClose }: { onClose: () => void }) {
       onClick={onClose}
     >
       <div
-        className="animate-inspector-in w-full max-w-md overflow-hidden rounded-xl border border-border-input bg-surface"
+        className="animate-inspector-in w-full max-w-md overflow-hidden rounded-[2px] border border-accent bg-surface"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border-subtle bg-canvas/85 px-5 py-3.5">
@@ -56,7 +56,7 @@ export function ShortcutCheatSheet({ onClose }: { onClose: () => void }) {
         <div className="max-h-[70vh] space-y-4 overflow-y-auto p-5 text-xs">
           {groups.map((group) => (
             <div key={group}>
-              <div className="mb-2 text-[11px] font-medium text-fg-muted">
+              <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">
                 {group}
               </div>
               <div className="space-y-1.5">
